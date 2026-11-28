@@ -109,12 +109,12 @@ function createModerationRecords({ client, db }) {
             const channel = current.recipientId ? await client.users.fetch(current.recipientId) : channelId && await guild.channels.fetch(channelId);
             if (!channel?.send) throw new Error('Log channel is not configured or unavailable.');
             const posted = await channel.send({ ...current.payload, allowedMentions: { parse: [] }, nonce: createHash('sha256').update(current.id).digest('hex').slice(0, 24), enforceNonce: true });
-            await update(guild.id, m => ({ ...m, outbox: { ...m.outbox, [current.id]: { ...m.outbox[current.id], status: 'sent', sentAt: stamp(), messageId: posted.id, messageUrl: posted.url, lastError: null } } }));
+            await update(guild.id, m => ({ ...m, outbox: { ...m.outbox, [current.id]: { ...m.outbox[current.id], payload: undefined, status: 'sent', sentAt: stamp(), messageId: posted.id, messageUrl: posted.url, lastError: null } } }));
           } catch (error) {
             const attempts = (current.attempts || 0) + 1;
-            await update(guild.id, m => ({ ...m, outbox: { ...m.outbox, [current.id]: { ...m.outbox[current.id], status: current.recipientId && [50007,10013].includes(error.code) ? 'undeliverable' : 'pending', attempts,
+            await update(guild.id, m => ({ ...m, outbox: { ...m.outbox, [current.id]: { ...m.outbox[current.id], status: current.recipientId && [50007,10013,50278].includes(error.code) ? 'undeliverable' : 'pending', attempts,
               lastError: safe(error.code || error.message, 250), nextAttemptAt: Date.now() + Math.min(3600000, 15000 * 2 ** Math.min(attempts - 1, 8)) } } }));
-            console.warn(`Moderation log queued for retry in guild ${guild.id}:`, error.code || error.message);
+            console.warn(`Moderation log delivery failed in guild ${guild.id}:`, error.code || error.message);
           }
         }
       }

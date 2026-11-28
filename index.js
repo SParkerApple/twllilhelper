@@ -4,7 +4,7 @@ const path = require('node:path');
 let child, stopping = false, timer, failures = 0;
 function launch() {
   const started = Date.now();
-  child = spawn(process.execPath, [path.join(__dirname, 'src/index.js')], { stdio: 'inherit', env: process.env });
+  child = spawn(process.execPath, ['--max-old-space-size=112',path.join(__dirname, 'src/index.js')], { stdio: 'inherit', env: process.env });
   child.on('error', error => console.error('Worker launch:', error.message));
   child.once('close', (code, signal) => {
     if (stopping) return process.exit(0);
