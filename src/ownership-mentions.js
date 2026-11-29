@@ -1,5 +1,4 @@
 const c = require('../config.json');
-const { EmbedBuilder } = require('discord.js');
 const { isFullAccess } = require('./access');
 
 async function remindOwnershipMention(message) {
@@ -23,10 +22,6 @@ async function remindOwnershipMention(message) {
   const reminder = await message.reply({
     content: `Please open a ticket in <#${c.channels.support}> and refrain from pinging ownership.` +
       (ownershipReply ? '\nWhen replying to an ownership message, turn the reply ping **OFF** before sending: click or tap **@ ON** beside the reply bar so it changes to **@ OFF**.' : ''),
-    ...(ownershipReply ? { embeds: [new EmbedBuilder().setColor(0x3498db)
-      .setTitle('Turn reply pings OFF')
-      .setDescription('Switch the @ toggle off before sending your reply. [Discord’s reply guide](https://support.discord.com/hc/en-us/articles/360057382374-Replies-FAQ)')
-      .setImage('https://support.discord.com/hc/article_attachments/360097294054')] } : {}),
     allowedMentions: { parse: [], repliedUser: false },
   });
   const timer = setTimeout(async () => {
