@@ -22,7 +22,7 @@ client.on('messageCreate',runtime.trackTask(m=>remindOwnershipMention(m).catch(e
 const modNames=['ban','unban','kick','timeout','untimeout','warn','warnings','slowmode','lock','unlock','banlog','tempban','case','clear','purge'];
 client.on('interactionCreate',runtime.trackTask(async i=>{if(!i.inGuild()||i.guildId!==c.guildId)return;try{if(!ready)throw Error('The bot is starting. Please try again shortly.');db.assertDatabaseReady();
  if(i.isChatInputCommand()){
- const name=i.commandName;const member=i.member?.roles?.cache?i.member:await i.guild.members.fetch(i.user.id);
+ const name=i.commandName;if(name==='exportroles')return await require('./export-roles').exportRoles(i);const member=i.member?.roles?.cache?i.member:await i.guild.members.fetch(i.user.id);
  if(c.announcements[name]){if(!access.canAnnounce(member,name))throw Error('Your roles are not authorised to use this announcement command.');await i.deferReply({ephemeral:true});const a=c.announcements[name],channel=await i.guild.channels.fetch(a.channelId);const msg=await channel.send({embeds:[new EmbedBuilder().setColor(0x3498db).setTitle(i.options.getString('title')||a.label).setDescription(i.options.getString('message',true)).setFooter({text:`The Western Line • ${i.user.tag}`}).setTimestamp()],allowedMentions:{parse:[]}});await log(c.channels.audit,'Announcement published',`/${name} by <@${i.user.id}>\n${msg.url}`);return reply(i,`Announcement posted: ${msg.url}`);}
  if(['suggestion','bugreport'].includes(name))return await reports.handle(i);
  if(name==='ticket')return await tickets.handle(i);

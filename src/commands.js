@@ -1,8 +1,9 @@
-const {SlashCommandBuilder:S,InteractionContextType}=require('discord.js');
+const {SlashCommandBuilder:S,InteractionContextType,PermissionFlagsBits}=require('discord.js');
 const c=require('../config.json');
 const {commands}=require('./base-commands');
 const text=(s,n,d,required=true,max=1000)=>s.addStringOption(o=>o.setName(n).setDescription(d).setRequired(required).setMaxLength(max));
 for(const [name,a]of Object.entries(c.announcements)){const cmd=new S().setName(name).setDescription('Post to '+a.label+'.');text(cmd,'message','Announcement text',true,4000);text(cmd,'title','Optional heading',false,256);commands.push(cmd);}
+commands.push(new S().setName('exportroles').setDescription('Privately download every server role name and ID.').setDefaultMemberPermissions(PermissionFlagsBits.Administrator));
 commands.push(new S().setName('suggestion').setDescription('Suggest an improvement for The Western Line.'));
 commands.push(new S().setName('bugreport').setDescription('Report an in-game bug to the Developers.'));
 const types=[{name:'General / in-game support',value:'support'},{name:'Player report',value:'report'},{name:'Punishment appeal',value:'appeal'},{name:'Developer / technical help',value:'developer'}];
