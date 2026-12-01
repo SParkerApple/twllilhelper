@@ -35,6 +35,9 @@ function createModerationRecords({ client, db }) {
   const state = id => cfg(id).moderation || {};
   const update = (id, fn) => db.editGuildConfig(id, c => ({ ...c, moderation: fn(c.moderation || {}, c) }));
   const reply = (i, content, extra = {}) => i.deferred ? i.editReply({ content, ...extra }) : i.reply({ content, ephemeral: true, ...extra });
+  const pendingLogs = guildId => db.pendingOutbox ? db.pendingOutbox(guildId,20) : Object.values(state(guildId).outbox || {});
+  const getLog = (guildId,id) => db.getOutbox ? db.getOutbox(guildId,id) : state(guildId).outbox?.[id];
+  const patchLog = (guildId,id,patch) => db.patchOutbox ? db.patchOutbox(guildId,id,patch) : update(guildId,m=>({...m,outbox:{...m.outbox,[id]:{...m.outbox[id],...patch}}}));
   const normalPayload = payload => ({ ...JSON.parse(JSON.stringify(payload)), allowedMentions: { parse: [] } });
   function event(guildId, options) {
     const id = options.idempotencyKey ? createHash('sha256').update(`${guildId}:${options.idempotencyKey}`).digest('hex').slice(0, 32) : randomUUID();
@@ -99,9 +102,9 @@ function createModerationRecords({ client, db }) {
     try {
       for (const guild of client.guilds.cache.values()) {
         let count = 0;
-        for (const initial of Object.values(state(guild.id).outbox || {})) {
+        for (const initial of pendingLogs(guild.id)) {
           if (['sent','undeliverable'].includes(initial.status) || initial.nextAttemptAt > Date.now() || count >= 20) continue;
-          const current = state(guild.id).outbox?.[initial.id];
+          const current = getLog(guild.id,initial.id);
           if (!current || current.status === 'sent') continue;
           count++;
           try {
@@ -109,11 +112,11 @@ function createModerationRecords({ client, db }) {
             const channel = current.recipientId ? await client.users.fetch(current.recipientId) : channelId && await guild.channels.fetch(channelId);
             if (!channel?.send) throw new Error('Log channel is not configured or unavailable.');
             const posted = await channel.send({ ...current.payload, allowedMentions: { parse: [] }, nonce: createHash('sha256').update(current.id).digest('hex').slice(0, 24), enforceNonce: true });
-            await update(guild.id, m => ({ ...m, outbox: { ...m.outbox, [current.id]: { ...m.outbox[current.id], payload: undefined, status: 'sent', sentAt: stamp(), messageId: posted.id, messageUrl: posted.url, lastError: null } } }));
+            await patchLog(guild.id,current.id,{ payload: undefined, status: 'sent', sentAt: stamp(), messageId: posted.id, messageUrl: posted.url, lastError: null });
           } catch (error) {
             const attempts = (current.attempts || 0) + 1;
-            await update(guild.id, m => ({ ...m, outbox: { ...m.outbox, [current.id]: { ...m.outbox[current.id], status: current.recipientId && [50007,10013,50278].includes(error.code) ? 'undeliverable' : 'pending', attempts,
-              lastError: safe(error.code || error.message, 250), nextAttemptAt: Date.now() + Math.min(3600000, 15000 * 2 ** Math.min(attempts - 1, 8)) } } }));
+            await patchLog(guild.id,current.id,{ status: current.recipientId && [50007,10013,50278].includes(error.code) ? 'undeliverable' : 'pending', attempts,
+              lastError: safe(error.code || error.message, 250), nextAttemptAt: Date.now() + Math.min(3600000, 15000 * 2 ** Math.min(attempts - 1, 8)) });
             console.warn(`Moderation log delivery failed in guild ${guild.id}:`, error.code || error.message);
           }
         }
@@ -228,7 +231,7 @@ function createModerationRecords({ client, db }) {
       await enqueue(i.guild, { payload: { embeds: [embed] }, caseNumber: number });
       await reply(i, `Case #${number} reason updated. The original reason and correction history are preserved.`); return true;
     }
-    const logs = Object.values(state(i.guildId).outbox || {}).filter(e => e.caseNumber === number), pending = logs.filter(e => e.status !== 'sent');
+    const logs = (db.caseOutbox ? db.caseOutbox(i.guildId,number) : Object.values(state(i.guildId).outbox || {}).filter(e => e.caseNumber === number)), pending = logs.filter(e => e.status !== 'sent');
     const embed = caseEmbed(c).addFields({ name: 'Log delivery', value: pending.length ? `${pending.length} notification(s) queued for automatic retry` : logs.length ? 'Delivered' : 'Historical record; no notification sent' });
     const last = logs.filter(e => e.status === 'sent').at(-1);
     if (last?.messageUrl) embed.addFields({ name: 'Latest log', value: last.messageUrl });

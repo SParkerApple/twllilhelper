@@ -16,8 +16,9 @@ test('burst saves coalesce without losing writes arriving during disk IO',async(
   assert.equal(JSON.parse(await fs.readFile(path.join(dir,'settings.json'))).guilds.g.after,true);
   const state={guilds:{g:{moderation:{outbox:{done:{status:'sent',payload:{content:'old'},messageId:'123'},pending:{status:'pending',payload:{content:'retry'}}},cases:{1:{reason:'keep'}}}}},warnings:{}};
   await original(path.join(dir,'settings.json'),JSON.stringify(state));await db.loadDatabase();
-  const compact=db.getGuildConfig('g');assert.equal(compact.moderation.outbox.done.payload,undefined);assert.equal(compact.moderation.outbox.done.messageId,'123');assert.equal(compact.moderation.outbox.pending.payload.content,'retry');assert.equal(compact.moderation.cases[1].reason,'keep');
-  assert.deepEqual(JSON.parse(await fs.readFile(path.join(dir,'settings.before-memory-fix.json'))),state);
+  const compact=db.getGuildConfig('g');assert.equal(compact.moderation.outbox,undefined);assert.equal(db.getOutbox('g','done').messageId,'123');assert.equal(db.getOutbox('g','pending').payload.content,'retry');assert.equal(compact.moderation.cases[1].reason,'keep');
+  assert.deepEqual(JSON.parse(await fs.readFile(path.join(dir,'settings.before-sqlite-outbox.json'))),state);
+  await db.closeDatabase();
  }finally{release?.();fs.writeFile=original;}
 });
 test('unreachable DM is terminal while transient delivery remains retryable',async()=>{

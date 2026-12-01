@@ -1,5 +1,5 @@
 // Keep the worker recoverable after a crash while the hosting container is running.
-const { spawn } = require('node:child_process');
+const { spawn, spawnSync } = require('node:child_process');
 const path = require('node:path');
 let child, stopping = false, timer, failures = 0;
 function launch() {
@@ -22,4 +22,6 @@ for (const signal of ['SIGTERM', 'SIGINT']) process.on(signal, () => {
     setTimeout(() => { child.kill('SIGKILL'); process.exit(0); }, 20000).unref();
   } else process.exit(0);
 });
+const migration=spawnSync(process.execPath,['--max-old-space-size=128',path.join(__dirname,'src/outbox-store.js')],{stdio:'inherit',env:process.env});
+if(migration.status!==0){console.error('Log queue migration failed; original settings retained.');process.exit(1);}
 launch();

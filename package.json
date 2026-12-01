@@ -9,7 +9,7 @@
     "test": "node --test test/*.test.js"
   },
   "engines": {
-    "node": ">=22.12.0"
+    "node": ">=22.13.0"
   },
   "dependencies": {
     "discord.js": "14.27.0",
