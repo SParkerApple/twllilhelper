@@ -12,4 +12,22 @@ async function assignVerificationRoles(member){
   if(failures.length)throw Error('Starter role assignment failed: '+failures.join('; '));
 }
 async function syncCivilianRole(member){if(member.guild.id!==c.guildId||member.user.bot)return false;const legacy=c.legacyCivilianRoleId;const target=c.civilianRoleId;const hasLegacy=member.roles.cache.has(legacy);const trigger=(c.civilianAutoRoleTriggerIds||[]).some(id=>member.roles.cache.has(id));if((trigger||hasLegacy)&&!member.roles.cache.has(target))await member.roles.add(target,'Civilian access role sync');if(trigger&&!hasLegacy)await member.roles.add(legacy,'Civilian leadership role sync');if(hasLegacy&&!trigger)await member.roles.remove(legacy,'Migrated to Civilian role');return trigger||hasLegacy;}
-module.exports={assignVerificationRoles,syncCivilianRole};
+async function syncLoaNickname(member){
+  if(member.guild.id!==c.guildId||member.user.bot)return false;
+  const prefix=c.loaNicknamePrefix||'[LOA]';
+  const hasLoa=member.roles.cache.has(c.loaRoleId);
+  const current=member.nickname;
+  if(hasLoa){
+    if(current?.startsWith(prefix))return false;
+    const base=current||member.user.globalName||member.user.username;
+    const nickname=`${prefix} ${base}`.slice(0,32);
+    if(nickname===current)return false;
+    await member.setNickname(nickname,'LOA role assigned');
+    return true;
+  }
+  if(!current?.startsWith(`${prefix} `)&&current!==prefix)return false;
+  const restored=current.slice(prefix.length).trimStart();
+  await member.setNickname(restored||null,'LOA role removed');
+  return true;
+}
+module.exports={assignVerificationRoles,syncCivilianRole,syncLoaNickname};
