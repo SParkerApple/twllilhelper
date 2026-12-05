@@ -335,6 +335,11 @@
     "ownership": "1566357190699126784",
     "developer": "1566533423537848350"
   },
+  "ticketDepartments": {
+    "las": { "name": "LAS Command Tickets", "roleIds": ["1566156216265211914"] },
+    "lfb": { "name": "LFB Command Tickets", "roleIds": ["1566282724514201617"] },
+    "metcommand": { "name": "MET Command Tickets", "roleIds": ["1566282678821589113"] }
+  },
   "channels": {
     "suggestions": "1566163187110510662",
     "bugs": "1566163202931163156",

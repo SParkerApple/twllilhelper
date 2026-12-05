@@ -10,7 +10,7 @@ const types=[{name:'General / in-game support',value:'support'},{name:'Player re
 const ticket=new S().setName('ticket').setDescription('FiveM support tickets.');
 ticket.addSubcommand(s=>s.setName('open').setDescription('Open a private ticket.').addStringOption(o=>o.setName('type').setDescription('What do you need help with?').setRequired(true).addChoices(...types)));
 ticket.addSubcommand(s=>s.setName('panel').setDescription('Publish or refresh the support panel.'));
-ticket.addSubcommand(s=>text(s.setName('transfer').setDescription('Transfer this ticket along the Chain of Command.').addStringOption(o=>o.setName('destination').setDescription('Destination team').setRequired(true).addChoices(...Object.keys(c.categories).map(x=>({name:x,value:x})))),'reason','Why the ticket is being transferred'));
+ticket.addSubcommand(s=>text(s.setName('transfer').setDescription('Transfer this ticket along the Chain of Command.').addStringOption(o=>o.setName('destination').setDescription('Destination team').setRequired(true).addChoices(...[...Object.keys(c.categories),...Object.keys(c.ticketDepartments||{})].map(x=>({name:c.ticketDepartments?.[x]?.name||x,value:x})))),'reason','Why the ticket is being transferred'));
 for(const action of ['claim','transcript','reopen'])ticket.addSubcommand(s=>s.setName(action).setDescription(action+' this ticket.'));
 ticket.addSubcommand(s=>text(s.setName('close').setDescription('Save a transcript and close this ticket.'),'reason','Resolution or reason'));
 for(const action of ['add','remove'])ticket.addSubcommand(s=>text(s.setName(action).setDescription(action+' a participant.').addUserOption(o=>o.setName('user').setDescription('Member').setRequired(true)),'reason','Reason'));
