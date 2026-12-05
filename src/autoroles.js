@@ -11,5 +11,5 @@ async function assignVerificationRoles(member){
   }
   if(failures.length)throw Error('Starter role assignment failed: '+failures.join('; '));
 }
-async function syncCivilianRole(member){if(member.guild.id!==c.guildId||member.user.bot)return false;const legacy=c.legacyCivilianRoleId;const target=c.civilianRoleId;const hasLegacy=member.roles.cache.has(legacy);const eligible=hasLegacy||(c.civilianAutoRoleTriggerIds||[]).some(id=>member.roles.cache.has(id));if(eligible&&!member.roles.cache.has(target))await member.roles.add(target,'Civilian access role sync');if(hasLegacy)await member.roles.remove(legacy,'Migrated to Civilian role');return eligible;}
+async function syncCivilianRole(member){if(member.guild.id!==c.guildId||member.user.bot)return false;const legacy=c.legacyCivilianRoleId;const target=c.civilianRoleId;const hasLegacy=member.roles.cache.has(legacy);const trigger=(c.civilianAutoRoleTriggerIds||[]).some(id=>member.roles.cache.has(id));if((trigger||hasLegacy)&&!member.roles.cache.has(target))await member.roles.add(target,'Civilian access role sync');if(trigger&&!hasLegacy)await member.roles.add(legacy,'Civilian leadership role sync');if(hasLegacy&&!trigger)await member.roles.remove(legacy,'Migrated to Civilian role');return trigger||hasLegacy;}
 module.exports={assignVerificationRoles,syncCivilianRole};
