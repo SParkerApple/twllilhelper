@@ -30,7 +30,8 @@
         "1566282677709967452",
         "1566156649159335936"
       ],
-      "label": "Server Announcement"
+      "label": "Server Announcement",
+      "pingRoleIds": []
     },
     "patrolannouncement": {
       "channelId": "1566162999813734470",
@@ -39,7 +40,8 @@
         "1566282677709967452",
         "1566156649159335936"
       ],
-      "label": "Patrol Announcement"
+      "label": "Patrol Announcement",
+      "pingRoleIds": []
     },
     "metannouncement": {
       "channelId": "1566163261475397652",
@@ -49,7 +51,10 @@
         "1566156649159335936",
         "1566282678821589113"
       ],
-      "label": "MET Announcement"
+      "label": "MET Announcement",
+      "pingRoleIds": [
+        "1566133661093601461"
+      ]
     },
     "metcommandannouncement": {
       "channelId": "1572161836625829958",
@@ -59,7 +64,12 @@
         "1566156649159335936",
         "1566282678821589113"
       ],
-      "label": "MET Command Announcement"
+      "label": "MET Command Announcement",
+      "pingRoleIds": [
+        "1577104237681315920",
+        "1577104231658299468",
+        "1577104226155495504"
+      ]
     },
     "erptannouncement": {
       "channelId": "1566163361895424194",
@@ -70,7 +80,10 @@
         "1566282678821589113",
         "1566282684437766267"
       ],
-      "label": "ERPT Announcement"
+      "label": "ERPT Announcement",
+      "pingRoleIds": [
+        "1566282682806177856"
+      ]
     },
     "rtpcannouncement": {
       "channelId": "1566163572533502012",
@@ -81,7 +94,10 @@
         "1566282678821589113",
         "1566282688548315176"
       ],
-      "label": "RTPC Announcement"
+      "label": "RTPC Announcement",
+      "pingRoleIds": [
+        "1566282687428296704"
+      ]
     },
     "cidannouncement": {
       "channelId": "1566291462889541694",
@@ -92,7 +108,10 @@
         "1566282678821589113",
         "1566282694168547450"
       ],
-      "label": "CID Announcement"
+      "label": "CID Announcement",
+      "pingRoleIds": [
+        "1566282693048672338"
+      ]
     },
     "afoannouncement": {
       "channelId": "1566291476915294259",
@@ -103,7 +122,10 @@
         "1566282678821589113",
         "1566282690750320783"
       ],
-      "label": "AFO Announcement"
+      "label": "AFO Announcement",
+      "pingRoleIds": [
+        "1566282689554939957"
+      ]
     },
     "tsgannouncement": {
       "channelId": "1566291487908438176",
@@ -114,7 +136,10 @@
         "1566282678821589113",
         "1566282696336867418"
       ],
-      "label": "TSG Announcement"
+      "label": "TSG Announcement",
+      "pingRoleIds": [
+        "1566282695229706330"
+      ]
     },
     "dsuannouncement": {
       "channelId": "1566291505830690898",
@@ -125,7 +150,10 @@
         "1566282678821589113",
         "1566282698522361916"
       ],
-      "label": "DSU Announcement"
+      "label": "DSU Announcement",
+      "pingRoleIds": [
+        "1566282697356091542"
+      ]
     },
     "marannouncement": {
       "channelId": "1566291517033676871",
@@ -136,7 +164,10 @@
         "1566282678821589113",
         "1566282702553096372"
       ],
-      "label": "MAR Announcement"
+      "label": "MAR Announcement",
+      "pingRoleIds": [
+        "1566282701185482823"
+      ]
     },
     "lasannouncement": {
       "channelId": "1566163739529576528",
@@ -146,7 +177,10 @@
         "1566156649159335936",
         "1566156216265211914"
       ],
-      "label": "LAS Announcement"
+      "label": "LAS Announcement",
+      "pingRoleIds": [
+        "1566151585590157564"
+      ]
     },
     "lascommandannouncement": {
       "channelId": "1572162778242748437",
@@ -156,7 +190,25 @@
         "1566156649159335936",
         "1566156216265211914"
       ],
-      "label": "LAS Command Announcement"
+      "label": "LAS Command Announcement",
+      "pingRoleIds": [
+        "1577104199223746682",
+        "1577104207671197786",
+        "1577104217733210347",
+        "1577093302430474410",
+        "1577093304229691544",
+        "1577093305227804793",
+        "1577093306507337871",
+        "1577093308126077050",
+        "1577093309178970232",
+        "1577093311343231166",
+        "1577093312114991207",
+        "1577093315822620722",
+        "1577093317001347203",
+        "1577093319723581651",
+        "1577093321363300393",
+        "1577093322814521444"
+      ]
     },
     "laseaoannouncement": {
       "channelId": "1566291527779487794",
@@ -167,7 +219,10 @@
         "1566156216265211914",
         "1566282706407391342"
       ],
-      "label": "LASEAO Announcement"
+      "label": "LASEAO Announcement",
+      "pingRoleIds": [
+        "1566282704415236136"
+      ]
     },
     "lashartannouncement": {
       "channelId": "1566291541226422333",
@@ -178,7 +233,10 @@
         "1566156216265211914",
         "1566282708919787570"
       ],
-      "label": "LASHART Announcement"
+      "label": "LASHART Announcement",
+      "pingRoleIds": [
+        "1566282708919787570"
+      ]
     },
     "lasccannouncement": {
       "channelId": "1566291559408996352",
@@ -189,7 +247,10 @@
         "1566156216265211914",
         "1566282714166857869"
       ],
-      "label": "LASCC Announcement"
+      "label": "LASCC Announcement",
+      "pingRoleIds": [
+        "1566282714166857869"
+      ]
     },
     "lasjruannouncement": {
       "channelId": "1566291573166178375",
@@ -200,7 +261,10 @@
         "1566156216265211914",
         "1566282716159283441"
       ],
-      "label": "LASJRU Announcement"
+      "label": "LASJRU Announcement",
+      "pingRoleIds": [
+        "1566282716159283441"
+      ]
     },
     "laseocannouncement": {
       "channelId": "1566291584457375785",
@@ -211,7 +275,10 @@
         "1566156216265211914",
         "1566282718243856484"
       ],
-      "label": "LASEOC Announcement"
+      "label": "LASEOC Announcement",
+      "pingRoleIds": [
+        "1566282718243856484"
+      ]
     },
     "lfbannouncement": {
       "channelId": "1566163654196330606",
@@ -221,7 +288,10 @@
         "1566156649159335936",
         "1566282724514201617"
       ],
-      "label": "LFB Announcement"
+      "label": "LFB Announcement",
+      "pingRoleIds": [
+        "1566134026551427152"
+      ]
     },
     "lfbfnrannouncement": {
       "channelId": "1566291597853991052",
@@ -231,7 +301,10 @@
         "1566156649159335936",
         "1566282724514201617"
       ],
-      "label": "LFBFNR Announcement"
+      "label": "LFBFNR Announcement",
+      "pingRoleIds": [
+        "1566282719548149771"
+      ]
     },
     "lfbcommandannouncement": {
       "channelId": "1572163832573599794",
@@ -241,7 +314,12 @@
         "1566156649159335936",
         "1566282724514201617"
       ],
-      "label": "LFB Command Announcement"
+      "label": "LFB Command Announcement",
+      "pingRoleIds": [
+        "1577109079233532085",
+        "1577109088033050717",
+        "1577109096484700281"
+      ]
     },
     "lfbfruannouncement": {
       "channelId": "1566291612445708448",
@@ -252,7 +330,10 @@
         "1566282724514201617",
         "1566282726842171402"
       ],
-      "label": "LFBFRU Announcement"
+      "label": "LFBFRU Announcement",
+      "pingRoleIds": [
+        "1566282725269307395"
+      ]
     },
     "lfbusarannouncement": {
       "channelId": "1566291632083443812",
@@ -263,7 +344,10 @@
         "1566282724514201617",
         "1566282728905641994"
       ],
-      "label": "LFBUSAR Announcement"
+      "label": "LFBUSAR Announcement",
+      "pingRoleIds": [
+        "1566282728020770908"
+      ]
     },
     "lfbhazannouncement": {
       "channelId": "1566291642955071599",
@@ -274,7 +358,10 @@
         "1566282724514201617",
         "1566282730956791963"
       ],
-      "label": "LFBHAZ Announcement"
+      "label": "LFBHAZ Announcement",
+      "pingRoleIds": [
+        "1566282730033913866"
+      ]
     },
     "lfbwrannouncement": {
       "channelId": "1566291658872459405",
@@ -285,7 +372,10 @@
         "1566282724514201617",
         "1566282733976559798"
       ],
-      "label": "LFBWR Announcement"
+      "label": "LFBWR Announcement",
+      "pingRoleIds": [
+        "1566282732596891668"
+      ]
     },
     "lfbfcannouncement": {
       "channelId": "1566291683220652082",
@@ -296,7 +386,10 @@
         "1566282724514201617",
         "1566282739215372478"
       ],
-      "label": "LFBFC Announcement"
+      "label": "LFBFC Announcement",
+      "pingRoleIds": [
+        "1566282737810407504"
+      ]
     },
     "civannouncement": {
       "channelId": "1566476539204346070",
@@ -305,7 +398,10 @@
         "1566282677709967452",
         "1566156649159335936"
       ],
-      "label": "CIV Announcement"
+      "label": "CIV Announcement",
+      "pingRoleIds": [
+        "1578629306563825716"
+      ]
     },
     "staffannouncement": {
       "channelId": "1566283706300104764",
@@ -329,6 +425,23 @@
       ],
       "label": "LAS HEMS Announcement",
       "color": 15158332
+    },
+    "civcommandannouncement": {
+      "pingRoleIds": [
+        "1578626404994519210",
+        "1578626410891972774",
+        "1578626410392588318",
+        "1578134231622750299",
+        "1578626355292151901",
+        "1578626889831157890"
+      ],
+      "roles": [
+        "1566156659204563014",
+        "1566282677709967452",
+        "1566156649159335936"
+      ],
+      "label": "Civilian Command Announcement",
+      "channelId": "1566476539204346070"
     }
   },
   "categories": {
@@ -338,10 +451,41 @@
     "developer": "1566533423537848350"
   },
   "ticketDepartments": {
-    "las": { "name": "LAS Command Tickets", "roleIds": ["1566156216265211914"] },
-    "lfb": { "name": "LFB Command Tickets", "roleIds": ["1566282724514201617"] },
-    "metcommand": { "name": "MET Command Tickets", "roleIds": ["1566282678821589113"] },
-    "safeguarding": { "name": "Safeguarding Tickets", "roleIds": ["1570765147159400448"] }
+    "las": {
+      "name": "LAS Command Tickets",
+      "roleIds": [
+        "1566156216265211914"
+      ]
+    },
+    "lfb": {
+      "name": "LFB Command Tickets",
+      "roleIds": [
+        "1566282724514201617"
+      ]
+    },
+    "metcommand": {
+      "name": "MET Command Tickets",
+      "roleIds": [
+        "1566282678821589113"
+      ]
+    },
+    "safeguarding": {
+      "name": "Safeguarding Tickets",
+      "roleIds": [
+        "1570765147159400448"
+      ]
+    },
+    "civiliancommand": {
+      "name": "Civilian Command Tickets",
+      "roleIds": [
+        "1578626404994519210",
+        "1578626410891972774",
+        "1578626410392588318",
+        "1578134231622750299",
+        "1578626355292151901",
+        "1578626889831157890"
+      ]
+    }
   },
   "channels": {
     "suggestions": "1566163187110510662",
