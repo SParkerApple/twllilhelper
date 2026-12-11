@@ -6,7 +6,7 @@ for(const [name,a]of Object.entries(c.announcements)){const cmd=new S().setName(
 commands.push(new S().setName('exportroles').setDescription('Privately download every server role name and ID.').setDefaultMemberPermissions(PermissionFlagsBits.Administrator));
 commands.push(new S().setName('suggestion').setDescription('Suggest an improvement for The Western Line.'));
 commands.push(new S().setName('bugreport').setDescription('Report an in-game bug to the Developers.'));
-const types=[{name:'General / in-game support',value:'support'},{name:'Player report',value:'report'},{name:'Punishment appeal',value:'appeal'},{name:'Developer / technical help',value:'developer'},{name:'LAS Department Ticket',value:'las'},{name:'LFB Department Ticket',value:'lfb'},{name:'MET Command Ticket',value:'metcommand'},{name:'Civilian Command Ticket',value:'civiliancommand'},{name:'Safeguarding Ticket',value:'safeguarding'}];
+const types=[{name:'General / in-game support',value:'support'},{name:'Player report',value:'report'},{name:'Punishment appeal',value:'appeal'},{name:'Developer / technical help',value:'developer'},{name:'LAS Department Ticket',value:'las'},{name:'LFB Department Ticket',value:'lfb'},{name:'MET Command Ticket',value:'metcommand'},{name:'Safeguarding Ticket',value:'safeguarding'}];
 const ticket=new S().setName('ticket').setDescription('FiveM support tickets.');
 ticket.addSubcommand(s=>s.setName('open').setDescription('Open a private ticket.').addStringOption(o=>o.setName('type').setDescription('What do you need help with?').setRequired(true).addChoices(...types)));
 ticket.addSubcommand(s=>s.setName('panel').setDescription('Publish or refresh the support panel.'));
