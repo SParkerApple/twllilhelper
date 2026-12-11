@@ -31,7 +31,8 @@
         "1566156649159335936"
       ],
       "label": "Server Announcement",
-      "pingRoleIds": []
+      "pingRoleIds": [],
+      "pingEveryone": true
     },
     "patrolannouncement": {
       "channelId": "1566162999813734470",
