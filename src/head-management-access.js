@@ -2,12 +2,23 @@ const {OverwriteType,PermissionFlagsBits:P,Routes}=require('discord.js');
 const c=require('../config.json');
 const SOURCE='1566156659204563014';
 const TARGETS=['1581077142173782056','1581379503849218130'];
+const OWNERSHIP_CATEGORY=c.categories.ownership;
+const STAFF_PERMISSIONS=[P.ManageRoles,P.ModerateMembers,P.KickMembers,P.BanMembers];
 
 function createHeadManagementAccess({client}){
   const pending=new Set();let flushing=false;
   const queue=channel=>{if(channel?.guild?.id===c.guildId&&channel.permissionOverwrites&&!channel.isThread?.())pending.add(channel.id);};
   async function apply(channel){
     if(!channel?.permissionOverwrites||channel.isThread?.())return;
+    const ownershipChannel=channel.id===OWNERSHIP_CATEGORY||channel.parentId===OWNERSHIP_CATEGORY;
+    if(ownershipChannel){
+      for(const id of TARGETS){
+        const current=channel.permissionOverwrites.cache.get(id),allow=0n,deny=P.ViewChannel;
+        if(current?.allow.bitfield===allow&&current?.deny.bitfield===deny)continue;
+        await client.rest.put(Routes.channelPermission(channel.id,id),{body:{type:OverwriteType.Role,allow:String(allow),deny:String(deny)},reason:'Keep Head and Senior Management out of Ownership channels'});
+      }
+      return;
+    }
     const source=channel.permissionOverwrites.cache.get(SOURCE);
     let allow,deny;
     if(source){
@@ -28,7 +39,17 @@ function createHeadManagementAccess({client}){
   }
   async function reconcile(guild){
     const roles=await guild.roles.fetch();for(const id of [SOURCE,...TARGETS])if(!roles.has(id))throw Error(`Configured management access role ${id} was not found.`);
-    const channels=await guild.channels.fetch();for(const channel of channels.values())await apply(channel);return true;
+    let roleUpdateFailed=false;
+    for(const id of TARGETS){
+      const role=roles.get(id),permissions=role.permissions.remove(P.Administrator).add(...STAFF_PERMISSIONS);
+      if(role.permissions.bitfield!==permissions.bitfield){
+        try{await role.setPermissions(permissions,'Grant Head/Senior Management role assignment and moderation permissions without Administrator');}
+        catch(error){roleUpdateFailed=true;console.warn('Head/Senior Management role permissions:',id,error.code||error.message);}
+      }
+    }
+    const channels=await guild.channels.fetch();for(const channel of channels.values())await apply(channel);
+    if(roleUpdateFailed)throw Error('Could not update Head/Senior Management role permissions; verify the bot has Manage Roles and is above both roles.');
+    return true;
   }
   async function flush(guild){if(flushing||!pending.size)return;flushing=true;try{for(const id of [...pending]){pending.delete(id);try{const channel=await guild.channels.fetch(id);await apply(channel);}catch(error){if(error.code!==10003)pending.add(id);console.warn('Head/Senior Management channel access:',id,error.code||error.message);}}}finally{flushing=false;}}
   function install(){client.on('channelCreate',queue);client.on('channelUpdate',(_,channel)=>{queue(channel);for(const child of channel.children?.cache?.values?.()||[])queue(child);});client.on('roleUpdate',(_,role)=>{if(role.id===SOURCE&&role.guild.id===c.guildId)for(const channel of role.guild.channels.cache.values())queue(channel);});}
