@@ -8,8 +8,18 @@ function createHeadManagementAccess({client}){
   const queue=channel=>{if(channel?.guild?.id===c.guildId&&channel.permissionOverwrites&&!channel.isThread?.())pending.add(channel.id);};
   async function apply(channel){
     if(!channel?.permissionOverwrites||channel.isThread?.())return;
-    const source=channel.permissionOverwrites.cache.get(SOURCE);if(!source)return;
-    const allow=source.allow.bitfield&~P.Administrator,deny=source.deny.bitfield&~P.Administrator;
+    const source=channel.permissionOverwrites.cache.get(SOURCE);
+    let allow,deny;
+    if(source){
+      allow=source.allow.bitfield&~P.Administrator;deny=source.deny.bitfield&~P.Administrator;
+    }else{
+      // Some channels inherit Management access (or receive it from the role's
+      // server permissions), so they have no direct Management overwrite to copy.
+      const role=channel.guild.roles.cache.get(SOURCE)||await channel.guild.roles.fetch(SOURCE);
+      const effective=channel.permissionsFor(role);
+      if(!effective)return;
+      allow=effective.bitfield&~P.Administrator;deny=0n;
+    }
     for(const id of TARGETS){
       const current=channel.permissionOverwrites.cache.get(id);
       if(current?.allow.bitfield===allow&&current?.deny.bitfield===deny)continue;
@@ -21,7 +31,7 @@ function createHeadManagementAccess({client}){
     const channels=await guild.channels.fetch();for(const channel of channels.values())await apply(channel);return true;
   }
   async function flush(guild){if(flushing||!pending.size)return;flushing=true;try{for(const id of [...pending]){pending.delete(id);try{const channel=await guild.channels.fetch(id);await apply(channel);}catch(error){if(error.code!==10003)pending.add(id);console.warn('Head/Senior Management channel access:',id,error.code||error.message);}}}finally{flushing=false;}}
-  function install(){client.on('channelCreate',queue);client.on('channelUpdate',(_,channel)=>queue(channel));client.on('roleUpdate',(_,role)=>{if(role.id===SOURCE&&role.guild.id===c.guildId)for(const channel of role.guild.channels.cache.values())queue(channel);});}
+  function install(){client.on('channelCreate',queue);client.on('channelUpdate',(_,channel)=>{queue(channel);for(const child of channel.children?.cache?.values?.()||[])queue(child);});client.on('roleUpdate',(_,role)=>{if(role.id===SOURCE&&role.guild.id===c.guildId)for(const channel of role.guild.channels.cache.values())queue(channel);});}
   return {install,reconcile,flush};
 }
 module.exports={createHeadManagementAccess,SOURCE,TARGETS};
