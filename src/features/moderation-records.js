@@ -57,6 +57,16 @@ function createModerationRecords({ client, db }) {
     if (c.parentCaseNumber) embed.addFields({ name: 'Related case', value: `#${c.parentCaseNumber}`, inline: true });
     return embed;
   }
+  function staffCaseEmbed(c) {
+    const kind=c.caseType==='management'?'Management':'Moderation';
+    return new EmbedBuilder().setColor(c.caseType==='management'?0x9b59b6:0xe67e22).setTitle(`${kind} Case #${c.number}`)
+      .addFields({name:'Player ID',value:safe(c.playerId,200),inline:true},{name:'Player Name',value:safe(c.playerName,200),inline:true},
+        {name:`${kind} member handled`,value:`<@${c.moderatorId}> (${c.moderatorName})`},
+        {name:'Reason',value:safe(c.reason)},{name:'Action Taken',value:safe(c.actionTaken)},
+        {name:"Evidence's",value:safe(c.evidence,1024)}).setFooter({text:`${kind} Case #${c.number} • Logged by ${c.moderatorName}`}).setTimestamp(new Date(c.createdAt));
+    if(c.evidenceImageUrl)embed.setImage(c.evidenceImageUrl);
+    return embed;
+  }
   function allocate(m, details) {
     const number = Math.max(Number(m.nextCaseNumber) || 1, ...Object.keys(m.cases || {}).map(id => Number(id) + 1).filter(Number.isFinite));
     const c = { number, action: safe(details.action, 200), moderatorId: details.moderator?.id || details.moderatorId || client.user?.id,
@@ -83,6 +93,18 @@ function createModerationRecords({ client, db }) {
     });
     if (!details.historical && !details.deferDispatch) void flushOutbox().catch(error => console.warn('Moderation outbox delivery failed:', error.code || error.message));
     if (!details.historical && !details.deferDispatch) await mirrorCase(guild, created).catch(error => console.warn('Punishment mirror queued failed:', error.code || error.message));
+    return created;
+  }
+  async function recordStaffCase(guild, details) {
+    if(!['moderation','management'].includes(details.caseType))throw new Error('Unknown staff case type.');
+    let created;
+    await update(guild.id,m=>{
+      const caseType=details.caseType,number=(Number(m.staffCaseCounters?.[caseType])||0)+1;
+      created={number,caseType,targetId:details.target.id,targetName:details.target.tag||details.target.username,moderatorId:details.moderator.id,moderatorName:details.moderator.tag||details.moderator.username,playerId:String(details.playerId),playerName:String(details.playerName),reason:String(details.reason),actionTaken:String(details.actionTaken),evidence:String(details.evidence||'No evidence supplied.'),...(details.evidenceImageUrl?{evidenceImageUrl:details.evidenceImageUrl}:{}),createdAt:stamp()};
+      const queued=event(guild.id,{channelId:details.channelId,payload:{embeds:[staffCaseEmbed(created)]},idempotencyKey:`staff-case:${caseType}:${number}`});
+      return {...m,staffCaseCounters:{...(m.staffCaseCounters||{}),[caseType]:number},staffCases:{...(m.staffCases||{}),[`${caseType}:${number}`]:created},outbox:{...(m.outbox||{}),[queued.id]:queued}};
+    });
+    void flushOutbox().catch(error=>console.warn('Staff case log delivery failed:',error.code||error.message));
     return created;
   }
   async function patchCase(guildId, number, patch) { await update(guildId, m => ({ ...m, cases: { ...m.cases, [number]: { ...m.cases[number], ...patch } } })); }
@@ -277,6 +299,6 @@ function createModerationRecords({ client, db }) {
       await flushOutbox();
     } finally { ticking = false; }
   }
-  return { record, patchCase, queueCase, enqueue, handle, tick, manualUnban, cancelTempban, withBanLock, parseDuration };
+  return { record, recordStaffCase, patchCase, queueCase, enqueue, handle, tick, manualUnban, cancelTempban, withBanLock, parseDuration };
 }
 module.exports = { createModerationRecords, extendCommands, parseDuration };

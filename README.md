@@ -60,3 +60,9 @@ The getting-started panel is refreshed in channel 1566163079496994948 with FiveM
 Use root index.js or npm start for the worker supervisor. Crashes restart with 5–60 second backoff. Ticket/panel/command setup failures retry without exiting the connected bot. This cannot recover a host-stopped container or hosting outage. Persistent storage failures still stop the worker to protect records.
 
 Ownership reminders exempt senders with Server Management, Co-Owner or Owner roles. A reply that mentions its ownership recipient also includes instructions and Discord’s official image showing the reply ping switched off. Replies with the ping already off do not trigger this reminder.
+
+## Numbered staff case logs
+
+`/caselogmoderation` records numbered Moderation cases in channel 1581375944235548834 for staff. `/caselogmanagement` records numbered Management cases in channel 1581378166566686780 for Management and Ownership. Each type has its own saved counter starting at 1. Both commands accept a Discord member to notify, FiveM player ID and name, reason, action taken, up to three uploaded evidence files, and evidence links. The case is posted as an embed and the bot DMs the selected member with the case number and action details when their privacy settings allow it.
+
+Head of Management (1581077142173782056) and Senior Management (1581379503849218130) are treated as Management roles for bot permissions and tickets. On startup, their channel overwrites are aligned with Server Management’s, without granting Administrator.
