@@ -97,15 +97,16 @@ function createModerationRecords({ client, db }) {
   }
   async function recordStaffCase(guild, details) {
     if(!['moderation','management'].includes(details.caseType))throw new Error('Unknown staff case type.');
-    let created;
+    let created,queued;
     await update(guild.id,m=>{
       const caseType=details.caseType,number=(Number(m.staffCaseCounters?.[caseType])||0)+1;
       created={number,caseType,targetId:details.target.id,targetName:details.target.tag||details.target.username,moderatorId:details.moderator.id,moderatorName:details.moderator.tag||details.moderator.username,playerId:String(details.playerId),playerName:String(details.playerName),reason:String(details.reason),actionTaken:String(details.actionTaken),evidence:String(details.evidence||'No evidence supplied.'),...(details.evidenceImageUrl?{evidenceImageUrl:details.evidenceImageUrl}:{}),createdAt:stamp()};
-      const queued=event(guild.id,{channelId:details.channelId,payload:{embeds:[staffCaseEmbed(created)]},idempotencyKey:`staff-case:${caseType}:${number}`});
+      queued=event(guild.id,{channelId:details.channelId,payload:{embeds:[staffCaseEmbed(created)]},idempotencyKey:`staff-case:${caseType}:${number}`});
       return {...m,staffCaseCounters:{...(m.staffCaseCounters||{}),[caseType]:number},staffCases:{...(m.staffCases||{}),[`${caseType}:${number}`]:created},outbox:{...(m.outbox||{}),[queued.id]:queued}};
     });
-    void flushOutbox().catch(error=>console.warn('Staff case log delivery failed:',error.code||error.message));
-    return created;
+    await flushOutbox();
+    const delivery=getLog(guild.id,queued.id);
+    return {...created,deliveryStatus:delivery?.status||'pending',messageUrl:delivery?.messageUrl||null,lastError:delivery?.lastError||null};
   }
   async function patchCase(guildId, number, patch) { await update(guildId, m => ({ ...m, cases: { ...m.cases, [number]: { ...m.cases[number], ...patch } } })); }
   async function mirrorCase(guild, c, suffix = 'initial') {
