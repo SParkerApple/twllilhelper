@@ -104,7 +104,7 @@ function createModerationRecords({ client, db }) {
       queued=event(guild.id,{channelId:details.channelId,payload:{embeds:[staffCaseEmbed(created)]},idempotencyKey:`staff-case:${caseType}:${number}`});
       return {...m,staffCaseCounters:{...(m.staffCaseCounters||{}),[caseType]:number},staffCases:{...(m.staffCases||{}),[`${caseType}:${number}`]:created},outbox:{...(m.outbox||{}),[queued.id]:queued}};
     });
-    await flushOutbox();
+    await flushOutbox({guildId:guild.id,id:queued.id});
     const delivery=getLog(guild.id,queued.id);
     return {...created,deliveryStatus:delivery?.status||'pending',messageUrl:delivery?.messageUrl||null,lastError:delivery?.lastError||null};
   }
@@ -119,13 +119,22 @@ function createModerationRecords({ client, db }) {
     await mirrorCase(guild, c, suffix).catch(error => console.warn('Punishment mirror failed:', error.code || error.message));
     return enqueue(guild, { payload: { embeds: [caseEmbed(c, suffix ? `Case #${number} · ${suffix}` : undefined)] }, caseNumber: number, idempotencyKey: `case:${number}:${suffix || 'initial'}` });
   }
-  async function flushOutbox() {
-    if (flushPromise) return flushPromise;
+  async function flushOutbox(required = null) {
+    if (flushPromise) {
+      await flushPromise;
+      return required ? flushOutbox(required) : undefined;
+    }
     flushing = true;
     flushPromise = (async () => { try {
       for (const guild of client.guilds.cache.values()) {
         let count = 0;
-        for (const initial of pendingLogs(guild.id)) {
+        const entries=pendingLogs(guild.id);
+        if(required?.guildId===guild.id){
+          const index=entries.findIndex(entry=>entry.id===required.id);
+          const target=index>=0?entries.splice(index,1)[0]:getLog(guild.id,required.id);
+          if(target?.status==='pending'&&target.nextAttemptAt<=Date.now())entries.unshift(target);
+        }
+        for (const initial of entries) {
           if (['sent','undeliverable'].includes(initial.status) || initial.nextAttemptAt > Date.now() || count >= 20) continue;
           const current = getLog(guild.id,initial.id);
           if (!current || current.status === 'sent') continue;
