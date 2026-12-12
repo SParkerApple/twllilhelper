@@ -29,7 +29,7 @@ function extendCommands(commands) {
 }
 
 function createModerationRecords({ client, db }) {
-  let flushing = false, ticking = false;
+  let flushing = false, flushPromise = null, ticking = false;
   const busy = new Set();
   const cfg = id => db.getGuildConfig(id);
   const state = id => cfg(id).moderation || {};
@@ -60,8 +60,7 @@ function createModerationRecords({ client, db }) {
   function staffCaseEmbed(c) {
     const kind=c.caseType==='management'?'Management':'Moderation';
     return new EmbedBuilder().setColor(c.caseType==='management'?0x9b59b6:0xe67e22).setTitle(`${kind} Case #${c.number}`)
-      .addFields({name:'Player ID',value:safe(c.playerId,200),inline:true},{name:'Player Name',value:safe(c.playerName,200),inline:true},
-        {name:`${kind} member handled`,value:`<@${c.moderatorId}> (${c.moderatorName})`},
+      .addFields({name:`${kind} member handled`,value:`<@${c.moderatorId}> (${c.moderatorName})`},
         {name:'Reason',value:safe(c.reason)},{name:'Action Taken',value:safe(c.actionTaken)},
         {name:"Evidence's",value:safe(c.evidence,1024)}).setFooter({text:`${kind} Case #${c.number} • Logged by ${c.moderatorName}`}).setTimestamp(new Date(c.createdAt));
     if(c.evidenceImageUrl)embed.setImage(c.evidenceImageUrl);
@@ -100,7 +99,7 @@ function createModerationRecords({ client, db }) {
     let created,queued;
     await update(guild.id,m=>{
       const caseType=details.caseType,number=(Number(m.staffCaseCounters?.[caseType])||0)+1;
-      created={number,caseType,targetId:details.target.id,targetName:details.target.tag||details.target.username,moderatorId:details.moderator.id,moderatorName:details.moderator.tag||details.moderator.username,playerId:String(details.playerId),playerName:String(details.playerName),reason:String(details.reason),actionTaken:String(details.actionTaken),evidence:String(details.evidence||'No evidence supplied.'),...(details.evidenceImageUrl?{evidenceImageUrl:details.evidenceImageUrl}:{}),createdAt:stamp()};
+      created={number,caseType,targetId:details.target.id,targetName:details.target.tag||details.target.username,moderatorId:details.moderator.id,moderatorName:details.moderator.tag||details.moderator.username,reason:String(details.reason),actionTaken:String(details.actionTaken),evidence:String(details.evidence||'No evidence supplied.'),...(details.evidenceImageUrl?{evidenceImageUrl:details.evidenceImageUrl}:{}),createdAt:stamp()};
       queued=event(guild.id,{channelId:details.channelId,payload:{embeds:[staffCaseEmbed(created)]},idempotencyKey:`staff-case:${caseType}:${number}`});
       return {...m,staffCaseCounters:{...(m.staffCaseCounters||{}),[caseType]:number},staffCases:{...(m.staffCases||{}),[`${caseType}:${number}`]:created},outbox:{...(m.outbox||{}),[queued.id]:queued}};
     });
@@ -120,9 +119,9 @@ function createModerationRecords({ client, db }) {
     return enqueue(guild, { payload: { embeds: [caseEmbed(c, suffix ? `Case #${number} · ${suffix}` : undefined)] }, caseNumber: number, idempotencyKey: `case:${number}:${suffix || 'initial'}` });
   }
   async function flushOutbox() {
-    if (flushing) return;
+    if (flushPromise) return flushPromise;
     flushing = true;
-    try {
+    flushPromise = (async () => { try {
       for (const guild of client.guilds.cache.values()) {
         let count = 0;
         for (const initial of pendingLogs(guild.id)) {
@@ -144,7 +143,8 @@ function createModerationRecords({ client, db }) {
           }
         }
       }
-    } finally { flushing = false; }
+    } finally { flushing = false; flushPromise = null; } })();
+    return flushPromise;
   }
   const banMarker = (guildId, number) => `[GT-TEMPBAN:${guildId}:${number}]`;
   async function fetchBan(guild, userId) { try { return await guild.bans.fetch(userId); } catch (error) { if (error.code === 10026) return null; throw error; } }
