@@ -60,7 +60,8 @@ function createModerationRecords({ client, db }) {
   function staffCaseEmbed(c) {
     const kind=c.caseType==='management'?'Management':'Moderation';
     return new EmbedBuilder().setColor(c.caseType==='management'?0x9b59b6:0xe67e22).setTitle(`${kind} Case #${c.number}`)
-      .addFields({name:`${kind} member handled`,value:`<@${c.moderatorId}> (${c.moderatorName})`},
+      .addFields({name:'Member moderated',value:`<@${c.targetId}> (${c.targetName})\nDiscord ID: ${c.targetId}`},
+        {name:'Logged by',value:`<@${c.moderatorId}> (${c.moderatorName})`},
         {name:'Reason',value:safe(c.reason)},{name:'Action Taken',value:safe(c.actionTaken)},
         {name:"Evidence's",value:safe(c.evidence,1024)}).setFooter({text:`${kind} Case #${c.number} • Logged by ${c.moderatorName}`}).setTimestamp(new Date(c.createdAt));
     if(c.evidenceImageUrl)embed.setImage(c.evidenceImageUrl);
