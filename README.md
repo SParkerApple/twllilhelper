@@ -55,7 +55,7 @@ When a human message mentions an Owner or Co-Owner, or either ownership role dir
 
 ## Getting started and recovery
 
-The getting-started panel is refreshed in channel 1566163079496994948 with FiveM and website link buttons, joining instructions, department/spawn guidance and the CAD sequence: /link in-game, /linkme in Discord, then /sync in Discord. These linking commands belong to the existing CAD integration, not this bot.
+The getting-started panel is refreshed in channel 1566163079496994948 with FiveM and website link buttons, joining instructions, department/spawn guidance and CAD setup using `/link` in-game. It also explains that players clock on duty at the front-desk NPC in most stations. The linking command belongs to the existing CAD integration, not this bot.
 
 Use root index.js or npm start for the worker supervisor. Crashes restart with 5–60 second backoff. Ticket/panel/command setup failures retry without exiting the connected bot. This cannot recover a host-stopped container or hosting outage. Persistent storage failures still stop the worker to protect records.
 

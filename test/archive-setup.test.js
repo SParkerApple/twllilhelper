@@ -25,7 +25,7 @@ test('failed setup task does not block other tasks and retries only failures',as
  let fail=true;const calls=[];const retry=require('../src/setup-recovery').createSetupRecovery({tickets:async()=>{calls.push('tickets');if(fail)throw Error('Missing channel');},panel:async()=>calls.push('panel')},()=>{});
  await retry();fail=false;await retry();await retry();assert.deepEqual(calls,['tickets','panel','tickets']);
 });
-test('getting started panel includes supplied links and the CAD command sequence',()=>{
+test('getting started panel includes supplied links and current duty and CAD guidance',()=>{
  const p=require('../src/getting-started').payload();const links=p.components[0].toJSON().components;assert.equal(links[0].url,'https://cfx.re/join/vqqgxbx');assert.equal(links[1].url,'https://thewesternlinerp.github.io/TWLWeb/western-line-portal/docs/');const text=p.embeds[0].toJSON().description;
  assert.ok(text.indexOf('`/link`')<text.indexOf('`/linkme`'));assert.ok(text.indexOf('`/linkme`')<text.indexOf('`/sync`'));assert.ok(text.length<=4096);
 });
