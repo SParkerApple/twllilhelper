@@ -47,11 +47,12 @@ function createHeadManagementAccess({client}){
         catch(error){roleUpdateFailed=true;console.warn('Head/Senior Management role permissions:',id,error.code||error.message);}
       }
     }
-    const channels=await guild.channels.fetch();for(const channel of channels.values())await apply(channel);
+    const channels=await guild.channels.fetch(),list=[...channels.values()],failures=[];for(let offset=0;offset<list.length;offset+=8)await Promise.all(list.slice(offset,offset+8).map(async channel=>{try{await apply(channel);}catch(error){pending.add(channel.id);failures.push(error);console.warn('Head/Senior Management channel access:',channel.id,error.code||error.message);}}));
     if(roleUpdateFailed)throw Error('Could not update Head/Senior Management role permissions; verify the bot has Manage Roles and is above both roles.');
+    if(failures.length)throw Error(`${failures.length} channel permission updates remain pending`);
     return true;
   }
-  async function flush(guild){if(flushing||!pending.size)return;flushing=true;try{for(const id of [...pending]){pending.delete(id);try{const channel=await guild.channels.fetch(id);await apply(channel);}catch(error){if(error.code!==10003)pending.add(id);console.warn('Head/Senior Management channel access:',id,error.code||error.message);}}}finally{flushing=false;}}
+  async function flush(guild){if(flushing||!pending.size)return;flushing=true;try{const ids=[...pending];for(let offset=0;offset<ids.length;offset+=8)await Promise.all(ids.slice(offset,offset+8).map(async id=>{pending.delete(id);try{const channel=guild.channels.cache.get(id)||await guild.channels.fetch(id);await apply(channel);}catch(error){if(error.code!==10003)pending.add(id);console.warn('Head/Senior Management channel access:',id,error.code||error.message);}}));}finally{flushing=false;}}
   function install(){client.on('channelCreate',queue);client.on('channelUpdate',(_,channel)=>{queue(channel);for(const child of channel.children?.cache?.values?.()||[])queue(child);});client.on('roleUpdate',(_,role)=>{if(role.id===SOURCE&&role.guild.id===c.guildId)for(const channel of role.guild.channels.cache.values())queue(channel);});}
   return {install,reconcile,flush};
 }

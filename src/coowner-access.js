@@ -23,15 +23,19 @@ function createCoOwnerAccess({client}) {
     try {
       const role = await guild.roles.fetch(roleId);
       if (!role) throw Error('Co-Owner role not found');
-      for (const id of [...pending]) {
-        pending.delete(id);
-        try {
-          const channel = await guild.channels.fetch(id);
-          if (!channel?.permissionOverwrites || channel.isThread?.()) continue;
+      const ids=[...pending];
+      for(let offset=0;offset<ids.length;offset+=8){
+        const batch=ids.slice(offset,offset+8);
+        await Promise.all(batch.map(async id=>{
+          pending.delete(id);
+          try {
+          const channel = guild.channels.cache.get(id)||await guild.channels.fetch(id);
+          if (!channel?.permissionOverwrites || channel.isThread?.()) return;
           const desired = desiredOverwrite(channel, role), current = channel.permissionOverwrites.cache.get(roleId);
-          if (current?.allow.bitfield === desired.allow && current?.deny.bitfield === desired.deny) continue;
+          if (current?.allow.bitfield === desired.allow && current?.deny.bitfield === desired.deny) return;
           await client.rest.put(Routes.channelPermission(channel.id,roleId), {body:{type:OverwriteType.Role,allow:String(desired.allow),deny:String(desired.deny)},reason:'Keep Co-Owner channel permissions aligned with its role; exclude hidden-vc'});
         } catch (error) { if (error.code !== 10003) pending.add(id); console.warn('Co-Owner channel access:',id,error.code || error.message); }
+        }));
       }
     } finally { flushing = false; }
   }
