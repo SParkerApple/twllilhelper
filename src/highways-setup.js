@@ -22,7 +22,7 @@ function overwrites(guild, roleIds) {
 
 async function ensure(guild, db) {
   await guild.channels.fetch();
-  const civilian = guild.channels.cache.find(ch => ch.type === ChannelType.GuildCategory && norm(ch.name).includes('civilian') && !norm(ch.name).includes('ticket'));
+  const civilian = guild.channels.cache.filter(ch => ch.type === ChannelType.GuildCategory && norm(ch.name).includes('civilian') && !norm(ch.name).includes('ticket')).sort((a, b) => b.position - a.position).first();
   if (!civilian) throw Error('Could not find the existing Civilian category to position Highways below it.');
   const saved = db.getGuildConfig(guild.id).highwaysChannels || {};
   const result = { ...saved };
