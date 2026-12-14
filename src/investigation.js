@@ -85,7 +85,7 @@ async function handle(interaction, { auditLog, db }) {
     const nickname = interaction.options.getString('nickname');
     const archive = snapshotFor(member, roles, nickname === null ? undefined : nickname);
     await db.editGuildConfig(c.guildId, g => ({ ...g, investigationArchives: { ...(g.investigationArchives || {}), [member.id]: archive } }));
-    return interaction.editReply(`Saved a recovery archive for <@${member.id}> with **${roles.length} roles**. Use `/uninvestigate` to restore them.`);
+    return interaction.editReply(`Saved a recovery archive for <@${member.id}> with **${roles.length} roles**. Use /uninvestigate to restore them.`);
   }
 
   if (command === 'uninvestigate') {
@@ -93,19 +93,31 @@ async function handle(interaction, { auditLog, db }) {
     if (!archive?.roles?.length) throw Error('No saved role archive exists for this member.');
     await preflight(member);
     const restorable = archive.roles.map(saved => interaction.guild.roles.cache.get(saved.id) || interaction.guild.roles.cache.find(r => r.name === saved.name)).filter(r => r && r.id !== interaction.guild.id && r.id !== c.investigationRoleId && r.editable && !r.managed);
-    const missing = archive.roles.length - restorable.length;
-    if (restorable.length) await member.roles.add(restorable, `Investigation cleared by ${interaction.user.id}`);
-    if (member.roles.cache.has(c.investigationRoleId)) await member.roles.remove(c.investigationRoleId, `Investigation cleared by ${interaction.user.id}`);
-    const restoredNickname = archive.nickname;
-    if (member.manageable) await member.setNickname(restoredNickname || null, `Investigation cleared by ${interaction.user.id}`).catch(e => console.warn('Could not restore investigation nickname:', e.code || e.message));
+    const missingRoles = archive.roles.filter(saved => !restorable.some(role => role.id === saved.id || role.name === saved.name));
+    // Suppress guildMemberUpdate's investigation sync while the saved roles are put back.
+    // Otherwise the first restored role triggers sync(), which strips the roles again.
+    busy.add(member.id);
+    let updated;
+    try {
+      if (restorable.length) await member.roles.add(restorable, `Investigation cleared by ${interaction.user.id}`);
+      if (member.roles.cache.has(c.investigationRoleId)) await member.roles.remove(c.investigationRoleId, `Investigation cleared by ${interaction.user.id}`);
+      updated = await interaction.guild.members.fetch(member.id);
+      const restoredNickname = archive.nickname;
+      if (updated.manageable) await updated.setNickname(restoredNickname || null, `Investigation cleared by ${interaction.user.id}`).catch(e => console.warn('Could not restore investigation nickname:', e.code || e.message));
+    } finally { busy.delete(member.id); }
+    const actuallyRestored = restorable.filter(role => updated.roles.cache.has(role.id));
+    const stillInvestigated = updated.roles.cache.has(c.investigationRoleId);
+    if (actuallyRestored.length !== restorable.length || stillInvestigated) {
+      throw Error(`Role restoration was incomplete (${actuallyRestored.length}/${archive.roles.length} saved roles restored). The archive was kept; check the bot's role position and permissions, then retry /uninvestigate.`);
+    }
     await db.editGuildConfig(c.guildId, g => {
       const next = { ...(g.investigationArchives || {}) };
       delete next[member.id];
       return { ...g, investigationArchives: next };
     });
-    const description = `**Member:** <@${member.id}> (${member.id})\n**Cleared by:** <@${interaction.user.id}>\n**Roles restored:** ${restorable.map(r => r.name).join(', ') || 'None'}${missing ? `\n**Unavailable roles:** ${missing}` : ''}`;
+    const description = `**Member:** <@${member.id}> (${member.id})\n**Cleared by:** <@${interaction.user.id}>\n**Roles restored:** ${actuallyRestored.map(r => r.name).join(', ') || 'None'}${missingRoles.length ? `\n**Unavailable roles:** ${missingRoles.map(r => r.name).join(', ')}` : ''}`;
     await auditLog(c.channels.moderation, 'Investigation cleared', description);
-    return interaction.editReply(`Investigation cleared for <@${member.id}>. Restored **${restorable.length} roles**${missing ? `; **${missing}** archived roles are missing or not editable by the bot` : ''}.`);
+    return interaction.editReply(`Investigation cleared for <@${member.id}>. Restored **${actuallyRestored.length} roles**${missingRoles.length ? `; **${missingRoles.length}** archived roles are missing or not editable by the bot` : ''}.`);
   }
 
   if (command !== 'investigate') throw Error('Unknown investigation command.');
@@ -125,7 +137,7 @@ async function handle(interaction, { auditLog, db }) {
   }
   const description = `**Member:** <@${member.id}> (${member.id})\n**Handled by:** <@${interaction.user.id}>\n**Reason:** ${reason}\n**Roles archived:** ${roles.size}\n**Nickname prefix:** ${prefix}`;
   await auditLog(c.channels.moderation, 'Member placed under investigation', description);
-  return interaction.editReply(`Investigation started for <@${member.id}>. Their previous roles and nickname were saved; use `/uninvestigate` to restore them.`);
+  return interaction.editReply(`Investigation started for <@${member.id}>. Their previous roles and nickname were saved; use /uninvestigate to restore them.`);
 }
 
 module.exports = { sync, handle, investigationNickname, withoutPrefix, preflight };
