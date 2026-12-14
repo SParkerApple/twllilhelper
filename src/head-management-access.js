@@ -1,15 +1,20 @@
 const {OverwriteType,PermissionFlagsBits:P,Routes}=require('discord.js');
 const c=require('../config.json');
+const privateTickets=require('./private-ticket-access');
 const SOURCE='1566156659204563014';
 const TARGETS=['1581077142173782056','1581379503849218130'];
 const OWNERSHIP_CATEGORY=c.categories.ownership;
 const STAFF_PERMISSIONS=[P.ManageRoles,P.ModerateMembers,P.KickMembers,P.BanMembers];
 
-function createHeadManagementAccess({client}){
+function createHeadManagementAccess({client,db}){
   const pending=new Set();let flushing=false;
   const queue=channel=>{if(channel?.guild?.id===c.guildId&&channel.permissionOverwrites&&!channel.isThread?.())pending.add(channel.id);};
   async function apply(channel){
     if(!channel?.permissionOverwrites||channel.isThread?.())return;
+    if(privateTickets.isDepartmentTicket(channel,db)){
+      await privateTickets.removeRoleOverwrites(channel,TARGETS,'Keep department command tickets restricted to their command teams');
+      return;
+    }
     const ownershipChannel=channel.id===OWNERSHIP_CATEGORY||channel.parentId===OWNERSHIP_CATEGORY;
     if(ownershipChannel){
       for(const id of TARGETS){

@@ -24,6 +24,8 @@
   "verifiedRoleId": "1570764086055018497",
   "loaRoleId": "1577093633667108946",
   "loaNicknamePrefix": "[LOA]",
+  "investigationRoleId": "1581853620293472286",
+  "investigationNicknamePrefix": "[UI]",
   "announcements": {
     "announce": {
       "channelId": "1566162992872161421",
@@ -442,6 +444,19 @@
       "label": "LAS HEMS Announcement",
       "color": 15158332
     },
+    "highwaysannouncement": {
+      "roles": [
+        "1577147280333603017",
+        "1577147293201735730",
+        "1577147302131273944",
+        "1577147312273104917"
+      ],
+      "label": "National Highways Announcement",
+      "pingRoleIds": [
+        "1577147420394135562"
+      ],
+      "channelKey": "highwaysAnnouncementChannelId"
+    },
     "civcommandannouncement": {
       "pingRoleIds": [
         "1578626404994519210",
@@ -458,6 +473,37 @@
       ],
       "label": "Civilian Command Announcement",
       "channelId": "1566476539204346070"
+    },
+    "highwayssupervisorannouncement": {
+      "label": "National Highways Supervisor Announcement",
+      "roles": [
+        "1577147280333603017",
+        "1577147293201735730",
+        "1577147302131273944",
+        "1577147312273104917"
+      ],
+      "pingRoleIds": [
+        "1577147327507071074",
+        "1577147345089462275",
+        "1577147356355497996"
+      ],
+      "channelKey": "highwaysSupervisorAnnouncementsChannelId"
+    },
+    "highwayscommandannouncement": {
+      "label": "National Highways Command Announcement",
+      "roles": [
+        "1577147280333603017",
+        "1577147293201735730",
+        "1577147302131273944",
+        "1577147312273104917"
+      ],
+      "pingRoleIds": [
+        "1577147280333603017",
+        "1577147293201735730",
+        "1577147302131273944",
+        "1577147312273104917"
+      ],
+      "channelKey": "highwaysCommandAnnouncementsChannelId"
     }
   },
   "categories": {
@@ -470,19 +516,35 @@
     "las": {
       "name": "LAS Command Tickets",
       "roleIds": [
+        "1577104199223746682",
+        "1577104207671197786",
         "1566156216265211914"
       ]
     },
     "lfb": {
       "name": "LFB Command Tickets",
       "roleIds": [
-        "1566282724514201617"
+        "1577109079233532085",
+        "1577109088033050717",
+        "1577109096484700281"
       ]
     },
     "metcommand": {
       "name": "MET Command Tickets",
       "roleIds": [
-        "1566282678821589113"
+        "1581035127784349737",
+        "1577104237681315920",
+        "1577104231658299468",
+        "1577104226155495504"
+      ]
+    },
+    "highwayscommand": {
+      "name": "Highways Command Tickets",
+      "roleIds": [
+        "1577147280333603017",
+        "1577147293201735730",
+        "1577147302131273944",
+        "1577147312273104917"
       ]
     },
     "safeguarding": {
@@ -556,5 +618,24 @@
     "1578134231622750299",
     "1578626355292151901",
     "1578626889831157890"
-  ]
+  ],
+  "highways": {
+    "commandRoleIds": [
+      "1577147280333603017",
+      "1577147293201735730",
+      "1577147302131273944",
+      "1577147312273104917"
+    ],
+    "supervisorRoleIds": [
+      "1577147327507071074",
+      "1577147345089462275",
+      "1577147356355497996"
+    ],
+    "standardRoleIds": [
+      "1577147368585953321",
+      "1577147380405637252",
+      "1577147395613921361",
+      "1577147420394135562"
+    ]
+  }
 }
