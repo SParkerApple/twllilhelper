@@ -15,6 +15,10 @@ function investigationNickname(member) {
   return `${prefix} ${original.slice(0, room)}`;
 }
 
+function hasInvestigationAccess(member) {
+  return member.roles.cache.has(c.ownership[0]) || member.roles.cache.has(c.ownership[1]);
+}
+
 async function preflight(member) {
   const role = await member.guild.roles.fetch(c.investigationRoleId);
   if (!role || !role.editable || role.managed) throw Error('The Pending Investigation role is missing or below the bot role.');
@@ -34,45 +38,90 @@ async function sync(member, reason = 'Pending Investigation role synchronization
     ? investigationNickname(member)
     : (currentName && currentName.startsWith(prefix) ? withoutPrefix(currentName) : currentName);
   const needsNameChange = desiredName !== currentName;
-  const rolesToKeep = currentlyInvestigated ? [roleId] : [];
   const needsRoleChange = currentlyInvestigated && member.roles.cache.some(r => r.id !== member.guild.id && r.id !== roleId);
   if (!needsRoleChange && !needsNameChange) return;
-
   if (currentlyInvestigated) await preflight(member);
-
   busy.add(member.id);
   try {
-    if (currentlyInvestigated && needsRoleChange)
-      await member.roles.set(rolesToKeep, reason);
-    if (needsNameChange && member.manageable)
-      await member.setNickname(desiredName || null, reason);
-  } finally {
-    busy.delete(member.id);
-  }
+    if (currentlyInvestigated && needsRoleChange) await member.roles.set([roleId], reason);
+    if (needsNameChange && member.manageable) await member.setNickname(desiredName || null, reason);
+  } finally { busy.delete(member.id); }
 }
 
-async function handle(interaction, { auditLog }) {
-  await interaction.deferReply({ ephemeral: true });
-  const actor = interaction.member?.roles?.cache
-    ? interaction.member
-    : await interaction.guild.members.fetch(interaction.user.id);
-  if (!actor.roles.cache.has(c.ownership[0]) && !actor.roles.cache.has(c.ownership[1]))
-    throw Error('Only Owners and Co-Owners can use /investigate.');
+function snapshotFor(member, roles, nickname) {
+  return {
+    savedAt: new Date().toISOString(),
+    nickname: nickname ?? member.nickname ?? null,
+    roles: roles.map(role => ({ id: role.id, name: role.name }))
+  };
+}
 
+async function handle(interaction, { auditLog, db }) {
+  await interaction.deferReply({ ephemeral: true });
+  const actor = interaction.member?.roles?.cache ? interaction.member : await interaction.guild.members.fetch(interaction.user.id);
+  if (!hasInvestigationAccess(actor)) throw Error('Only Owners and Co-Owners can manage investigation archives.');
+
+  const command = interaction.commandName;
   const member = await interaction.guild.members.fetch(interaction.options.getUser('user', true).id);
   if (member.user.bot) throw Error('Bots cannot be placed under investigation.');
+  const config = db.getGuildConfig(c.guildId);
+  const archives = config.investigationArchives || {};
+
+  if (command === 'archiveinvestigation') {
+    const lines = interaction.options.getString('roles', true).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const roles = [];
+    const missing = [];
+    for (const name of lines) {
+      const role = interaction.guild.roles.cache.find(r => r.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+      if (!role) missing.push(name);
+      else if (role.id !== interaction.guild.id && role.id !== c.investigationRoleId && !roles.some(r => r.id === role.id)) roles.push(role);
+    }
+    if (missing.length) throw Error(`Could not find these exact role names: ${missing.join(', ')}`);
+    if (!roles.length) throw Error('No restorable roles were supplied.');
+    const nickname = interaction.options.getString('nickname');
+    const archive = snapshotFor(member, roles, nickname === null ? undefined : nickname);
+    await db.editGuildConfig(c.guildId, g => ({ ...g, investigationArchives: { ...(g.investigationArchives || {}), [member.id]: archive } }));
+    return interaction.editReply(`Saved a recovery archive for <@${member.id}> with **${roles.length} roles**. Use `/uninvestigate` to restore them.`);
+  }
+
+  if (command === 'uninvestigate') {
+    const archive = archives[member.id];
+    if (!archive?.roles?.length) throw Error('No saved role archive exists for this member.');
+    await preflight(member);
+    const restorable = archive.roles.map(saved => interaction.guild.roles.cache.get(saved.id) || interaction.guild.roles.cache.find(r => r.name === saved.name)).filter(r => r && r.id !== interaction.guild.id && r.id !== c.investigationRoleId && r.editable && !r.managed);
+    const missing = archive.roles.length - restorable.length;
+    if (restorable.length) await member.roles.add(restorable, `Investigation cleared by ${interaction.user.id}`);
+    if (member.roles.cache.has(c.investigationRoleId)) await member.roles.remove(c.investigationRoleId, `Investigation cleared by ${interaction.user.id}`);
+    const restoredNickname = archive.nickname;
+    if (member.manageable) await member.setNickname(restoredNickname || null, `Investigation cleared by ${interaction.user.id}`).catch(e => console.warn('Could not restore investigation nickname:', e.code || e.message));
+    await db.editGuildConfig(c.guildId, g => {
+      const next = { ...(g.investigationArchives || {}) };
+      delete next[member.id];
+      return { ...g, investigationArchives: next };
+    });
+    const description = `**Member:** <@${member.id}> (${member.id})\n**Cleared by:** <@${interaction.user.id}>\n**Roles restored:** ${restorable.map(r => r.name).join(', ') || 'None'}${missing ? `\n**Unavailable roles:** ${missing}` : ''}`;
+    await auditLog(c.channels.moderation, 'Investigation cleared', description);
+    return interaction.editReply(`Investigation cleared for <@${member.id}>. Restored **${restorable.length} roles**${missing ? `; **${missing}** archived roles are missing or not editable by the bot` : ''}.`);
+  }
+
+  if (command !== 'investigate') throw Error('Unknown investigation command.');
+  if (member.roles.cache.has(c.investigationRoleId) && archives[member.id]?.roles?.length)
+    throw Error('This member is already under investigation with a saved role archive.');
   const reason = interaction.options.getString('reason', true).trim();
   if (!reason) throw Error('Provide a reason for the investigation.');
-
   await preflight(member);
-  const rolesRemoved = member.roles.cache.filter(r => r.id !== interaction.guild.id && r.id !== c.investigationRoleId).size;
-  await member.roles.add(c.investigationRoleId, `Investigated by ${interaction.user.id}: ${reason}`);
-  await sync(member, `Investigation set by ${interaction.user.id}`);
-  const embed = new EmbedBuilder().setColor(0xe74c3c).setTitle('Member placed under investigation')
-    .setDescription(`**Member:** <@${member.id}> (${member.id})\n**Handled by:** <@${interaction.user.id}>\n**Reason:** ${reason}\n**Roles removed:** ${rolesRemoved}\n**Nickname prefix:** ${prefix}`)
-    .setTimestamp();
-  await auditLog(c.channels.moderation, 'Investigation recorded', embed.data.description);
-  return interaction.editReply(`Investigation started for <@${member.id}>. Their other removable roles were cleared and their nickname now starts with **${prefix}**.`);
+  const roles = member.roles.cache.filter(r => r.id !== interaction.guild.id && r.id !== c.investigationRoleId);
+  const archive = snapshotFor(member, [...roles.values()]);
+  await db.editGuildConfig(c.guildId, g => ({ ...g, investigationArchives: { ...(g.investigationArchives || {}), [member.id]: archive } }));
+  try {
+    await member.roles.add(c.investigationRoleId, `Investigated by ${interaction.user.id}: ${reason}`);
+    await sync(member, `Investigation set by ${interaction.user.id}`);
+  } catch (error) {
+    throw Error(`Investigation could not be completed; the role snapshot is saved for recovery. ${error.message}`);
+  }
+  const description = `**Member:** <@${member.id}> (${member.id})\n**Handled by:** <@${interaction.user.id}>\n**Reason:** ${reason}\n**Roles archived:** ${roles.size}\n**Nickname prefix:** ${prefix}`;
+  await auditLog(c.channels.moderation, 'Member placed under investigation', description);
+  return interaction.editReply(`Investigation started for <@${member.id}>. Their previous roles and nickname were saved; use `/uninvestigate` to restore them.`);
 }
 
 module.exports = { sync, handle, investigationNickname, withoutPrefix, preflight };

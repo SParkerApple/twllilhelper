@@ -7,6 +7,12 @@ commands.push(new S().setName('exportroles').setDescription('Privately download 
 commands.push(new S().setName('investigate').setDescription('Place a member under investigation and restrict their server roles.')
   .addUserOption(o=>o.setName('user').setDescription('Member to investigate').setRequired(true))
   .addStringOption(o=>o.setName('reason').setDescription('Reason for the investigation').setRequired(true).setMaxLength(1000)));
+commands.push(new S().setName('uninvestigate').setDescription('Restore a saved role snapshot and clear investigation status.')
+  .addUserOption(o=>o.setName('user').setDescription('Member to restore').setRequired(true)));
+commands.push(new S().setName('archiveinvestigation').setDescription('Save roles for a member already placed under investigation.')
+  .addUserOption(o=>o.setName('user').setDescription('Member to create a recovery archive for').setRequired(true))
+  .addStringOption(o=>o.setName('roles').setDescription('Exact role names, separated by new lines').setRequired(true).setMaxLength(4000))
+  .addStringOption(o=>o.setName('nickname').setDescription('Nickname before investigation; leave empty if none').setRequired(false).setMaxLength(32)));
 commands.push(new S().setName('departmentrole').setDescription('Assign or remove an authorised department or unit role.')
   .addStringOption(o=>o.setName('action').setDescription('Assign or remove the role').setRequired(true).addChoices({name:'Add role',value:'add'},{name:'Remove role',value:'remove'}))
   .addUserOption(o=>o.setName('member').setDescription('Member whose role will change').setRequired(true))
