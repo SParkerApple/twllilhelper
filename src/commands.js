@@ -11,7 +11,7 @@ commands.push(new S().setName('uninvestigate').setDescription('Restore a saved r
   .addUserOption(o=>o.setName('user').setDescription('Member to restore').setRequired(true)));
 commands.push(new S().setName('archiveinvestigation').setDescription('Save roles for a member already placed under investigation.')
   .addUserOption(o=>o.setName('user').setDescription('Member to create a recovery archive for').setRequired(true))
-  .addStringOption(o=>o.setName('roles').setDescription('Exact role names, separated by new lines').setRequired(true).setMaxLength(4000))
+  .addStringOption(o=>o.setName('roles').setDescription('Role IDs, role mentions, or exact names; one per line or comma-separated').setRequired(true).setMaxLength(4000))
   .addStringOption(o=>o.setName('nickname').setDescription('Nickname before investigation; leave empty if none').setRequired(false).setMaxLength(32)));
 commands.push(new S().setName('departmentrole').setDescription('Assign or remove an authorised department or unit role.')
   .addStringOption(o=>o.setName('action').setDescription('Assign or remove the role').setRequired(true).addChoices({name:'Add role',value:'add'},{name:'Remove role',value:'remove'}))

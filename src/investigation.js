@@ -68,11 +68,15 @@ async function handle(interaction, { auditLog, db }) {
   const archives = config.investigationArchives || {};
 
   if (command === 'archiveinvestigation') {
-    const lines = interaction.options.getString('roles', true).split(/\r?\n/).map(s => s.trim()).filter(Boolean);
+    const lines = interaction.options.getString('roles', true).split(/[\r\n,]+/).map(s => s.trim()).filter(Boolean);
     const roles = [];
     const missing = [];
     for (const name of lines) {
-      const role = interaction.guild.roles.cache.find(r => r.name.toLocaleLowerCase() === name.toLocaleLowerCase());
+      const mention = name.match(/^<@&(\d+)>$/);
+      const id = mention?.[1] || (/(?:^|\s)(\d{17,20})(?:$|\s)/.exec(name)?.[1]);
+      const role = id
+        ? interaction.guild.roles.cache.get(id)
+        : interaction.guild.roles.cache.find(r => r.name.toLocaleLowerCase() === name.toLocaleLowerCase());
       if (!role) missing.push(name);
       else if (role.id !== interaction.guild.id && role.id !== c.investigationRoleId && !roles.some(r => r.id === role.id)) roles.push(role);
     }
