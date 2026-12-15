@@ -6,7 +6,7 @@ const counting=require('./counting').createCounting({db,guildId:c.guildId});
 client.on('messageCreate',runtime.trackTask(m=>counting.onMessage(m)?.catch(()=>{})));
 client.on('messageUpdate',runtime.trackTask((old,m)=>counting.onEdit(old,m)?.catch(()=>{})));
 client.once('clientReady',()=>{
- const publish=async()=>{try{const guild=await client.guilds.fetch(c.guildId);await counting.publish(guild);}catch(error){console.error('Counting rules:',error.code||error.message);setTimeout(publish,60000).unref();}};
+ const publish=async()=>{try{const guild=await client.guilds.fetch(c.guildId);await counting.publish(guild);await counting.announceUpdate(guild);void runtime.trackTask(()=>counting.backfill(guild))().catch(error=>{console.error('Counting backfill:',error.code||error.message);setTimeout(()=>void runtime.trackTask(()=>counting.backfill(guild))().catch(e=>console.error('Counting backfill retry:',e.message)),60000).unref();});}catch(error){console.error('Counting rules:',error.code||error.message);setTimeout(publish,60000).unref();}};
  void publish();
 });
 const coOwnerAccess=require('./coowner-access').createCoOwnerAccess({client,db});coOwnerAccess.install();
