@@ -46,7 +46,7 @@ client.on('interactionCreate',runtime.trackTask(async i=>{if(!i.inGuild()||i.gui
  if(name==='departmentrole')return await require('./department-roles').handle(i,audit);
  if(['investigate','uninvestigate','archiveinvestigation'].includes(name))return await require('./investigation').handle(i,{auditLog:log,db});
  if(name==='devlog'){
-  if(!access.has(member,c.developerLog.roleIds))throw Error('Developer or Developer Consultant role required.');
+  if(!access.has(member,c.developerLog.roleIds))throw Error('Owner, Co-Owner, Developer or Developer Consultant role required.');
   await i.deferReply({ephemeral:true});
   const channel=await i.guild.channels.fetch(c.developerLog.channelId);
   const msg=await channel.send({content:'@here',embeds:[new EmbedBuilder().setColor(0x3498db).setTitle(i.options.getString('title')||'Development Log').setDescription(i.options.getString('message',true)).setFooter({text:`The Western Line • ${i.user.tag}`}).setTimestamp()],allowedMentions:{parse:['everyone']}});

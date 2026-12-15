@@ -61,7 +61,7 @@ function allocateNumber(guild, member, saved) {
     const candidate=String((start+offset)%10000).padStart(4,'0');
     if(!used.has(candidate)) return candidate;
   }
-  throw Error('All four digit colour numbers are in use. Contact management.');
+  throw Error('All four digit collar numbers are in use. Contact management.');
 }
 async function setRoleplayName(member, first, last) {
   first=first.trim(); last=last.trim().replace(/\s+/g,' ');
@@ -104,7 +104,7 @@ async function numberExistingMembers(guild) {
         // Save the full original before changing a nickname that may need truncation.
         await db.editGuildConfig(guild.id,g=>({...g,verificationNumbers:{...g.verificationNumbers,[member.id]:number},
           verificationOriginalNicknames:{...g.verificationOriginalNicknames,[member.id]:g.verificationOriginalNicknames?.[member.id]||original}}));
-        await member.setNickname(prefix+base,'Assign colour number to verified member');
+        await member.setNickname(prefix+base,'Assign collar number to verified member');
         changed++;
       });
     } catch(error) { failed++; console.error('Verified nickname migration:',member.id,error.code||error.message); }
