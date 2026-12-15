@@ -41,6 +41,48 @@ function captchaImage(code) {
 }
 const challenges = new Map(), attempts = new Map();
 const lifetime = 5 * 60 * 1000;
+let nameQueue=Promise.resolve();
+const numberedGuilds=new Set();
+function withNameLock(task) {
+  const result=nameQueue.then(task);
+  nameQueue=result.catch(()=>{});
+  return result;
+}
+async function setRoleplayName(member, first, last) {
+  first=first.trim(); last=last.trim().replace(/\s+/g,' ');
+  const valid=/^[\p{L}\p{M}][\p{L}\p{M}'’ -]*$/u;
+  if(!valid.test(first)||!valid.test(last)) throw Error('Use letters, spaces, apostrophes or hyphens for your roleplay name.');
+  const db=require('./database');
+  return withNameLock(async()=>{
+    if(member.roles.cache.has(c.investigationRoleId)) throw Error('Members under investigation cannot be verified.');
+    if(!member.manageable) throw Error('The bot cannot change your nickname. Ask management to check its role position.');
+    const guild=member.guild;
+    if(!numberedGuilds.has(guild.id)) { await guild.members.fetch(); numberedGuilds.add(guild.id); }
+    const saved=db.getGuildConfig(guild.id).verificationNumbers||{};
+    const used=new Set(Object.entries(saved).filter(([id])=>id!==member.id).map(([,number])=>number));
+    for(const other of guild.members.cache.values()) {
+      if(other.id===member.id) continue;
+      const match=other.nickname?.match(/^\[(\d{4})\]/);
+      if(match) used.add(match[1]);
+    }
+    let number=saved[member.id];
+    if(!number||used.has(number)) {
+      const start=randomInt(10000);
+      number=undefined;
+      for(let offset=0;offset<10000;offset++) {
+        const candidate=String((start+offset)%10000).padStart(4,'0');
+        if(!used.has(candidate)) { number=candidate; break; }
+      }
+      if(!number) throw Error('All four digit colour numbers are in use. Contact management.');
+    }
+    const nickname=`[${number}] ${Array.from(first)[0].toLocaleUpperCase()}. ${last}`;
+    if(nickname.length>32) throw Error('Your last name is too long for the Discord nickname. Try a shorter version.');
+    await db.editGuildConfig(guild.id,g=>({...g,verificationNumbers:{...g.verificationNumbers,[member.id]:number}}));
+    await member.setNickname(nickname,'Roleplay verification');
+    await grant(member,'CAPTCHA and roleplay name verification');
+    return nickname;
+  });
+}
 function prune() {
   const now=Date.now();
   for(const [key,value] of challenges) if(value.expires<now) challenges.delete(key);
@@ -89,12 +131,33 @@ async function handle(i) {
     await i.deferReply({ephemeral:true});
     const id=i.customId.split(':')[2], challenge=challenges.get(id);
     if(!challenge||challenge.key!==key) return i.editReply('This challenge expired. Press Verify again.');
-    challenges.delete(id);
+    if(!challenge.code) return i.editReply('This CAPTCHA has already been completed. Press Verify again.');
     const answer=Buffer.from(i.fields.getTextInputValue('code')), expected=Buffer.from(challenge.code);
-    if(answer.length!==expected.length||!timingSafeEqual(answer,expected)) return i.editReply('Incorrect code. Press Verify again for a new challenge.');
-    await grant(await i.guild.members.fetch(i.user.id),'CAPTCHA verification');
+    if(answer.length!==expected.length||!timingSafeEqual(answer,expected)) {
+      challenges.delete(id);
+      return i.editReply('Incorrect code. Press Verify again for a new challenge.');
+    }
+    delete challenge.code;
+    challenge.passed=true;
+    return i.editReply({content:'CAPTCHA passed. Enter your roleplay first and last name to finish verification.',files:[],attachments:[],
+      components:[new ActionRowBuilder().addComponents(new ButtonBuilder().setCustomId(`captcha:name:${id}`).setLabel('Enter roleplay name').setStyle(ButtonStyle.Primary))]});
+  }
+  if(i.isButton() && i.customId.startsWith('captcha:name:')) {
+    const id=i.customId.split(':')[2], challenge=challenges.get(id);
+    if(!challenge||challenge.key!==key||!challenge.passed) return i.reply({content:'This verification expired. Press Verify again.',ephemeral:true});
+    return i.showModal(new ModalBuilder().setCustomId(`captcha:finish:${id}`).setTitle('Roleplay name')
+      .addComponents(
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('first').setLabel('Roleplay first name').setStyle(TextInputStyle.Short).setMaxLength(40).setRequired(true)),
+        new ActionRowBuilder().addComponents(new TextInputBuilder().setCustomId('last').setLabel('Roleplay last name').setStyle(TextInputStyle.Short).setMaxLength(22).setRequired(true))));
+  }
+  if(i.isModalSubmit() && i.customId.startsWith('captcha:finish:')) {
+    await i.deferReply({ephemeral:true});
+    const id=i.customId.split(':')[2], challenge=challenges.get(id);
+    if(!challenge||challenge.key!==key||!challenge.passed) return i.editReply('This verification expired. Press Verify again.');
+    challenges.delete(id);
+    const nickname=await setRoleplayName(await i.guild.members.fetch(i.user.id),i.fields.getTextInputValue('first'),i.fields.getTextInputValue('last'));
     attempts.delete(key);
-    return i.editReply('You are verified. The community channels are now available.');
+    return i.editReply(`You are verified. Your nickname is now **${nickname}**.`);
   }
 }
 module.exports={handle};
