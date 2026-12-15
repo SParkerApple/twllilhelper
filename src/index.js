@@ -33,6 +33,7 @@ const {remindOwnershipMention}=require('./ownership-mentions');
 client.on('messageCreate',runtime.trackTask(m=>remindOwnershipMention(m).catch(e=>console.error('Ownership mention reminder:',e.code||e.message))));
 const modNames=['ban','unban','kick','timeout','untimeout','warn','warnings','slowmode','lock','unlock','banlog','tempban','case','clear','purge'];
 client.on('interactionCreate',runtime.trackTask(async i=>{if(!i.inGuild()||i.guildId!==c.guildId)return;try{if(!ready)throw Error('The bot is starting. Please try again shortly.');db.assertDatabaseReady();
+ if((i.isChatInputCommand()&&i.commandName==='manualverify')||(i.isButton()&&i.customId==='verify:complete')||i.customId?.startsWith('captcha:'))return await require('./verification').handle(i);
  if(i.isChatInputCommand()){
  const name=i.commandName;if(name==='exportroles')return await require('./export-roles').exportRoles(i);const member=i.member?.roles?.cache?i.member:await i.guild.members.fetch(i.user.id);
  if(name==='departmentrole')return await require('./department-roles').handle(i,audit);
@@ -58,7 +59,6 @@ client.on('interactionCreate',runtime.trackTask(async i=>{if(!i.inGuild()||i.gui
  if(name==='sticky'){await i.deferReply({ephemeral:true});const channel=i.options.getChannel('channel',true);if(!channel.isTextBased()||channel.guildId!==c.guildId)throw Error('Choose a server text channel.');const old=db.getGuildConfig(c.guildId).stickies?.[channel.id];if(old?.messageId)await channel.messages.delete(old.messageId).catch(e=>{if(e.code!==10008)throw e;});const remove=i.options.getSubcommand()==='remove';const content=remove?null:i.options.getString('message',true);const message=remove?null:await channel.send({content,allowedMentions:{parse:[]}});await db.editGuildConfig(c.guildId,g=>{const stickies={...g.stickies};if(remove)delete stickies[channel.id];else stickies[channel.id]={content,messageId:message.id};return {...g,stickies};});return reply(i,remove?'Sticky removed.':'Sticky set.');}
  throw Error('Unknown command.');
  }
- if(i.isButton()&&i.customId==='verify:complete'){await i.deferReply({ephemeral:true});const m=await i.guild.members.fetch(i.user.id);const role=await i.guild.roles.fetch(c.verifiedRoleId);if(!role||!role.editable||role.managed||role.permissions.has(P.Administrator))throw Error('The verification role cannot be safely assigned. Ask management to check the bot role position.');await require('./autoroles').assignVerificationRoles(m);await m.roles.add(role,'Member verification');return reply(i,'You are verified. The community channels are now available.');}
  if(i.customId?.startsWith('ticket:'))return await tickets.handle(i);
  if(i.isModalSubmit()&&i.customId.startsWith('report:'))return await reports.handle(i);
  }catch(e){console.error('Interaction failed:',e.code||e.message);const content=[50001,50013].includes(e.code)?'I am missing Discord permissions for this action. Ask management to check my role and channel access.':e.message;await reply(i,content.slice(0,1800)).catch(()=>{});}

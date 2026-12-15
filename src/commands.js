@@ -5,6 +5,8 @@ const text=(s,n,d,required=true,max=1000)=>s.addStringOption(o=>o.setName(n).set
 for(const [name,a]of Object.entries(c.announcements)){const cmd=new S().setName(name).setDescription('Post to '+a.label+'.');text(cmd,'message','Announcement text',true,4000);text(cmd,'title','Optional heading',false,256);commands.push(cmd);}
 commands.push(text(text(new S().setName('devlog').setDescription('Post a development update to the developer logs channel.'),'message','Development update',true,4000),'title','Optional heading',false,256));
 commands.push(new S().setName('exportroles').setDescription('Privately download every server role name and ID.').setDefaultMemberPermissions(PermissionFlagsBits.Administrator));
+commands.push(new S().setName('manualverify').setDescription('Verify a member manually (Ownership only).')
+  .addUserOption(o=>o.setName('user').setDescription('Member to verify').setRequired(true)));
 commands.push(new S().setName('investigate').setDescription('Place a member under investigation and restrict their server roles.')
   .addUserOption(o=>o.setName('user').setDescription('Member to investigate').setRequired(true))
   .addStringOption(o=>o.setName('reason').setDescription('Reason for the investigation').setRequired(true).setMaxLength(1000)));
