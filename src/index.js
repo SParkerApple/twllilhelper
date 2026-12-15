@@ -2,6 +2,13 @@ require('dotenv').config();
 const {Client,Options,GatewayIntentBits:I,Partials,EmbedBuilder,ActionRowBuilder,ButtonBuilder,ButtonStyle,PermissionFlagsBits:P}=require('discord.js');
 const c=require('../config.json'),db=require('./database'),access=require('./access'),runtime=require('./runtime');
 const client=new Client({makeCache:Options.cacheWithLimits({...Options.DefaultMakeCacheSettings,MessageManager:25}),rest:{timeout:30000},intents:[I.Guilds,I.GuildMembers,I.GuildMessages,I.MessageContent,I.GuildModeration,I.GuildVoiceStates,I.GuildExpressions],partials:[Partials.Message,Partials.Channel,Partials.GuildMember,Partials.User],allowedMentions:{parse:[]}});
+const counting=require('./counting').createCounting({db,guildId:c.guildId});
+client.on('messageCreate',runtime.trackTask(m=>counting.onMessage(m)?.catch(()=>{})));
+client.on('messageUpdate',runtime.trackTask((old,m)=>counting.onEdit(old,m)?.catch(()=>{})));
+client.once('clientReady',()=>{
+ const publish=async()=>{try{const guild=await client.guilds.fetch(c.guildId);await counting.publish(guild);}catch(error){console.error('Counting rules:',error.code||error.message);setTimeout(publish,60000).unref();}};
+ void publish();
+});
 const coOwnerAccess=require('./coowner-access').createCoOwnerAccess({client,db});coOwnerAccess.install();
 const headManagementAccess=require('./head-management-access').createHeadManagementAccess({client,db});headManagementAccess.install();
 const audit=require('./features/moderation-records').createModerationRecords({client,db});
@@ -34,7 +41,7 @@ client.on('interactionCreate',runtime.trackTask(async i=>{if(!i.inGuild()||i.gui
   if(!access.has(member,c.developerLog.roleIds))throw Error('Developer or Developer Consultant role required.');
   await i.deferReply({ephemeral:true});
   const channel=await i.guild.channels.fetch(c.developerLog.channelId);
-  const msg=await channel.send({embeds:[new EmbedBuilder().setColor(0x3498db).setTitle(i.options.getString('title')||'Development Log').setDescription(i.options.getString('message',true)).setFooter({text:`The Western Line • ${i.user.tag}`}).setTimestamp()],allowedMentions:{parse:[]}});
+  const msg=await channel.send({content:'@here',embeds:[new EmbedBuilder().setColor(0x3498db).setTitle(i.options.getString('title')||'Development Log').setDescription(i.options.getString('message',true)).setFooter({text:`The Western Line • ${i.user.tag}`}).setTimestamp()],allowedMentions:{parse:['everyone']}});
   return reply(i,`Development log posted: ${msg.url}`);
  }
  if(c.announcements[name]){if(!access.canAnnounce(member,name))throw Error('Your roles are not authorised to use this announcement command.');await i.deferReply({ephemeral:true});const a=c.announcements[name],channelId=a.channelId||db.getGuildConfig(c.guildId)[a.channelKey];if(!channelId)throw Error('The announcement channel is not set up yet. Please try again shortly.');const channel=await i.guild.channels.fetch(channelId),pingRoles=a.pingRoleIds||[];for(const id of pingRoles)if(!i.guild.roles.cache.has(id))throw Error(`Configured announcement role ${id} was not found.`);const content=[...(a.pingEveryone?['@everyone']:[]),...pingRoles.map(id=>`<@&${id}>`)].join(' ')||undefined;const msg=await channel.send({content,embeds:[new EmbedBuilder().setColor(a.color||0x3498db).setTitle(i.options.getString('title')||a.label).setDescription(i.options.getString('message',true)).setFooter({text:`The Western Line • ${i.user.tag}`}).setTimestamp()],allowedMentions:{parse:a.pingEveryone?['everyone']:[],roles:pingRoles}});await log(c.channels.audit,'Announcement published',`/${name} by <@${i.user.id}>\n${msg.url}`);return reply(i,`Announcement posted: ${msg.url}`);}
