@@ -48,6 +48,21 @@ function withNameLock(task) {
   nameQueue=result.catch(()=>{});
   return result;
 }
+function allocateNumber(guild, member, saved) {
+  const used=new Set(Object.entries(saved).filter(([id])=>id!==member.id).map(([,number])=>number));
+  for(const other of guild.members.cache.values()) {
+    if(other.id===member.id) continue;
+    const match=other.nickname?.match(/^\[(\d{4})\]/);
+    if(match) used.add(match[1]);
+  }
+  if(saved[member.id]&&!used.has(saved[member.id])) return saved[member.id];
+  const start=randomInt(10000);
+  for(let offset=0;offset<10000;offset++) {
+    const candidate=String((start+offset)%10000).padStart(4,'0');
+    if(!used.has(candidate)) return candidate;
+  }
+  throw Error('All four digit colour numbers are in use. Contact management.');
+}
 async function setRoleplayName(member, first, last) {
   first=first.trim(); last=last.trim().replace(/\s+/g,' ');
   const valid=/^[\p{L}\p{M}][\p{L}\p{M}'’ -]*$/u;
@@ -59,22 +74,7 @@ async function setRoleplayName(member, first, last) {
     const guild=member.guild;
     if(!numberedGuilds.has(guild.id)) { await guild.members.fetch(); numberedGuilds.add(guild.id); }
     const saved=db.getGuildConfig(guild.id).verificationNumbers||{};
-    const used=new Set(Object.entries(saved).filter(([id])=>id!==member.id).map(([,number])=>number));
-    for(const other of guild.members.cache.values()) {
-      if(other.id===member.id) continue;
-      const match=other.nickname?.match(/^\[(\d{4})\]/);
-      if(match) used.add(match[1]);
-    }
-    let number=saved[member.id];
-    if(!number||used.has(number)) {
-      const start=randomInt(10000);
-      number=undefined;
-      for(let offset=0;offset<10000;offset++) {
-        const candidate=String((start+offset)%10000).padStart(4,'0');
-        if(!used.has(candidate)) { number=candidate; break; }
-      }
-      if(!number) throw Error('All four digit colour numbers are in use. Contact management.');
-    }
+    const number=allocateNumber(guild,member,saved);
     const nickname=`[${number}] ${Array.from(first)[0].toLocaleUpperCase()}. ${last}`;
     if(nickname.length>32) throw Error('Your last name is too long for the Discord nickname. Try a shorter version.');
     await db.editGuildConfig(guild.id,g=>({...g,verificationNumbers:{...g.verificationNumbers,[member.id]:number}}));
@@ -82,6 +82,36 @@ async function setRoleplayName(member, first, last) {
     await grant(member,'CAPTCHA and roleplay name verification');
     return nickname;
   });
+}
+async function numberExistingMembers(guild) {
+  const db=require('./database');
+  if(db.getGuildConfig(guild.id).verificationNumberMigrationDone) return;
+  const members=await guild.members.fetch();
+  numberedGuilds.add(guild.id);
+  let changed=0,skipped=0,failed=0;
+  for(const member of members.values()) {
+    if(member.user.bot||!member.roles.cache.has(c.verifiedRoleId)||member.roles.cache.has(c.investigationRoleId)) continue;
+    if(!member.nickname||!member.manageable) { skipped++; continue; }
+    try {
+      await withNameLock(async()=>{
+        const original=member.nickname;
+        if(!original||/^\[\d{4}\]/.test(original)) return;
+        const saved=db.getGuildConfig(guild.id).verificationNumbers||{};
+        const number=allocateNumber(guild,member,saved);
+        const prefix=`[${number}] `;
+        let base=original;
+        while((prefix+base).length>32) base=Array.from(base).slice(0,-1).join('');
+        // Save the full original before changing a nickname that may need truncation.
+        await db.editGuildConfig(guild.id,g=>({...g,verificationNumbers:{...g.verificationNumbers,[member.id]:number},
+          verificationOriginalNicknames:{...g.verificationOriginalNicknames,[member.id]:g.verificationOriginalNicknames?.[member.id]||original}}));
+        await member.setNickname(prefix+base,'Assign colour number to verified member');
+        changed++;
+      });
+    } catch(error) { failed++; console.error('Verified nickname migration:',member.id,error.code||error.message); }
+  }
+  if(failed) throw Error(`${failed} nickname updates failed. Migration will retry.`);
+  await db.editGuildConfig(guild.id,g=>({...g,verificationNumberMigrationDone:true}));
+  console.log(`Verified nickname migration complete. Updated ${changed}, skipped ${skipped} without nicknames or role access.`);
 }
 function prune() {
   const now=Date.now();
@@ -160,4 +190,4 @@ async function handle(i) {
     return i.editReply(`You are verified. Your nickname is now **${nickname}**.`);
   }
 }
-module.exports={handle};
+module.exports={handle,numberExistingMembers};

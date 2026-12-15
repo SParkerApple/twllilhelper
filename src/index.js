@@ -3,6 +3,13 @@ const {Client,Options,GatewayIntentBits:I,Partials,EmbedBuilder,ActionRowBuilder
 const c=require('../config.json'),db=require('./database'),access=require('./access'),runtime=require('./runtime');
 const client=new Client({makeCache:Options.cacheWithLimits({...Options.DefaultMakeCacheSettings,MessageManager:25}),rest:{timeout:30000},intents:[I.Guilds,I.GuildMembers,I.GuildMessages,I.MessageContent,I.GuildModeration,I.GuildVoiceStates,I.GuildExpressions],partials:[Partials.Message,Partials.Channel,Partials.GuildMember,Partials.User],allowedMentions:{parse:[]}});
 const counting=require('./counting').createCounting({db,guildId:c.guildId});
+client.once('clientReady',()=>{
+ const migrate=()=>void runtime.trackTask(async()=>{
+  try { await require('./verification').numberExistingMembers(await client.guilds.fetch(c.guildId)); }
+  catch(error) { console.error('Verified nickname migration:',error.code||error.message); setTimeout(migrate,60000).unref(); }
+ })();
+ migrate();
+});
 client.on('messageCreate',runtime.trackTask(m=>counting.onMessage(m)?.catch(()=>{})));
 client.on('messageUpdate',runtime.trackTask((old,m)=>counting.onEdit(old,m)?.catch(()=>{})));
 client.once('clientReady',()=>{
