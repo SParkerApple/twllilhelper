@@ -85,16 +85,16 @@ async function setRoleplayName(member, first, last) {
 }
 async function numberExistingMembers(guild) {
   const db=require('./database');
-  if(db.getGuildConfig(guild.id).verificationNumberMigrationDone) return;
+  if(db.getGuildConfig(guild.id).verificationDisplayNameMigrationDone) return;
   const members=await guild.members.fetch();
   numberedGuilds.add(guild.id);
   let changed=0,skipped=0,failed=0;
   for(const member of members.values()) {
     if(member.user.bot||!member.roles.cache.has(c.verifiedRoleId)||member.roles.cache.has(c.investigationRoleId)) continue;
-    if(!member.nickname||!member.manageable) { skipped++; continue; }
+    if(!member.manageable) { skipped++; continue; }
     try {
       await withNameLock(async()=>{
-        const original=member.nickname;
+        const original=member.nickname || member.user.globalName || member.user.username;
         if(!original||/^\[\d{4}\]/.test(original)) return;
         const saved=db.getGuildConfig(guild.id).verificationNumbers||{};
         const number=allocateNumber(guild,member,saved);
@@ -110,8 +110,8 @@ async function numberExistingMembers(guild) {
     } catch(error) { failed++; console.error('Verified nickname migration:',member.id,error.code||error.message); }
   }
   if(failed) throw Error(`${failed} nickname updates failed. Migration will retry.`);
-  await db.editGuildConfig(guild.id,g=>({...g,verificationNumberMigrationDone:true}));
-  console.log(`Verified nickname migration complete. Updated ${changed}, skipped ${skipped} without nicknames or role access.`);
+  await db.editGuildConfig(guild.id,g=>({...g,verificationNumberMigrationDone:true,verificationDisplayNameMigrationDone:true}));
+  console.log(`Verified nickname migration complete. Updated ${changed}, skipped ${skipped} without role access.`);
 }
 function prune() {
   const now=Date.now();
