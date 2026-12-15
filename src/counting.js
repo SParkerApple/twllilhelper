@@ -45,6 +45,11 @@ function createCounting({ db, guildId }) {
         return;
       }
       await update({ next: (BigInt(expected) + 1n).toString(), lastMessageId: message.id });
+      // Reactions are cosmetic. A failed reaction must never block the count.
+      void (async () => {
+        await message.react('✅').catch(error => console.error('Counting tick:', error.code || error.message));
+        if (BigInt(expected) % 100n === 0n) await message.react('💯');
+      })().catch(error => console.error('Counting reaction:', error.code || error.message));
     });
   }
   function onEdit(oldMessage, message) {
