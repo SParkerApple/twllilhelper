@@ -34,7 +34,7 @@ If you are still experiencing issues after completing all the steps above, pleas
 const BLOCKED=PermissionFlagsBits.SendMessages|PermissionFlagsBits.SendMessagesInThreads|PermissionFlagsBits.CreatePublicThreads|PermissionFlagsBits.CreatePrivateThreads;
 const ALLOW_BOT=PermissionFlagsBits.ViewChannel|PermissionFlagsBits.SendMessages|PermissionFlagsBits.SendMessagesInThreads|PermissionFlagsBits.EmbedLinks|PermissionFlagsBits.ReadMessageHistory;
 const busy=new Set();
-function payload(){return {content:'@everyone',embeds:[new EmbedBuilder().setColor(0x3498db).setTitle(TITLE).setDescription(DESCRIPTION)],allowedMentions:{parse:['everyone']}};}
+function payload({ping=false}={}){return {content:'@everyone',embeds:[new EmbedBuilder().setColor(0x3498db).setTitle(TITLE).setDescription(DESCRIPTION)],allowedMentions:{parse:ping?['everyone']:[]}};}
 async function lockChannel(guild,channel){
  const botId=guild.client.user.id;
  const byId=new Map(channel.permissionOverwrites.cache.map(o=>[o.id,o]));
@@ -66,7 +66,10 @@ async function publish(guild,db){
    const intact=prior.content==='@everyone'&&prior.embeds.length===1&&prior.embeds[0].title===TITLE&&prior.embeds[0].description===DESCRIPTION;
    if(!intact){await prior.delete().catch(e=>{if(e.code!==10008)throw e;});prior=null;}
   }
-  const message=prior||await channel.send(payload());
+  // Ping only when publishing the guide for the first time. Restores and
+  // repairs keep the visible @everyone text but never notify the server again.
+  const firstPost=!savedId&&matches.size===0;
+  const message=prior||await channel.send(payload({ping:firstPost}));
   if(prior&&matches.size)await prior.edit(payload());
   await db.editGuildConfig(guild.id,g=>({...g,cadGuideMessageId:message.id}));
   return message;
