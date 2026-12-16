@@ -36,10 +36,10 @@ const ALLOW_BOT=PermissionFlagsBits.ViewChannel|PermissionFlagsBits.SendMessages
 const busy=new Set();
 function payload(){return {content:'@everyone',embeds:[new EmbedBuilder().setColor(0x3498db).setTitle(TITLE).setDescription(DESCRIPTION)],allowedMentions:{parse:['everyone']}};}
 async function lockChannel(guild,channel){
- await guild.roles.fetch();
  const botId=guild.client.user.id;
  const byId=new Map(channel.permissionOverwrites.cache.map(o=>[o.id,o]));
- for(const role of guild.roles.cache.values())if(role.id!==guild.id&&!byId.has(role.id))byId.set(role.id,{id:role.id,type:OverwriteType.Role,allow:0n,deny:0n});
+ // Keep the existing overwrite set bounded. Adding an overwrite for every
+ // guild role can exceed Discord's 100-overwrite channel limit.
  byId.set(guild.id,byId.get(guild.id)||{id:guild.id,type:OverwriteType.Role,allow:0n,deny:0n});
  const bot=byId.get(botId)||{id:botId,type:OverwriteType.Member,allow:0n,deny:0n};
  byId.set(botId,bot);
