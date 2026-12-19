@@ -31,6 +31,19 @@ activity.addSubcommand(s=>s.setName('schedule').setDescription('Schedule a depar
 activity.addSubcommand(s=>s.setName('list').setDescription('View upcoming department activities.'));
 activity.addSubcommand(s=>s.setName('cancel').setDescription('Cancel a scheduled activity.').addStringOption(o=>o.setName('event_id').setDescription('Activity ID shown on its post').setRequired(true).setMaxLength(20)));
 commands.push(activity);
+const massPatrol=new S().setName('masspatrol').setDescription('Post one patrol event for all departments with RSVP buttons.');
+massPatrol.addSubcommand(s=>{
+ s.setName('schedule').setDescription('Announce a cross-department mass patrol.')
+  .addStringOption(o=>o.setName('date').setDescription('UK local date: YYYY-MM-DD, e.g. 2026-12-20').setRequired(true).setMaxLength(10))
+  .addStringOption(o=>o.setName('time').setDescription('UK local 24-hour time: HH:MM, e.g. 18:30').setRequired(true).setMaxLength(5))
+  .addStringOption(o=>o.setName('details').setDescription('Optional meeting place or instructions').setRequired(false).setMaxLength(1000));
+ const capacities=[['met_bronze_slots','MET Bronze Command'],['met_silver_slots','MET Silver Command'],['met_gold_slots','MET Gold Command'],['las_command_slots','LAS Command'],['lfb_command_slots','LFB Command'],['highways_command_slots','Highways Command'],['civilian_command_slots','Civilian Command']];
+ for(const [name,label]of capacities)s.addIntegerOption(o=>o.setName(name).setDescription(`Command attendance places for ${label} (0 disables the button)`).setRequired(false).setMinValue(0).setMaxValue(25));
+ return s;
+});
+massPatrol.addSubcommand(s=>s.setName('list').setDescription('List upcoming mass patrols.'));
+massPatrol.addSubcommand(s=>s.setName('cancel').setDescription('Cancel a scheduled mass patrol.').addStringOption(o=>o.setName('event_id').setDescription('Mass patrol ID from the schedule confirmation').setRequired(true).setMaxLength(20)));
+commands.push(massPatrol);
 const ticket=new S().setName('ticket').setDescription('FiveM support tickets.');
 ticket.addSubcommand(s=>s.setName('open').setDescription('Open a private ticket.').addStringOption(o=>o.setName('type').setDescription('What do you need help with?').setRequired(true).addChoices(...types)));
 ticket.addSubcommand(s=>s.setName('panel').setDescription('Publish or refresh the support panel.'));
